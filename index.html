@@ -202,6 +202,18 @@
   .btn-export:active { opacity: .82; }
   .btn-export:disabled { background: #9CA3AF; cursor: not-allowed; }
 
+  .btn-share {
+    width: 100%; padding: 11px; margin-top: 8px;
+    background: #25D366; color: #fff;
+    border: none; border-radius: var(--r);
+    font-size: 13px; font-weight: 700; font-family: inherit;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    -webkit-tap-highlight-color: transparent; transition: opacity .15s;
+  }
+  .btn-share:active  { opacity: .82; }
+  .btn-share:disabled { background: #9CA3AF; cursor: not-allowed; }
+
   .btn-reset {
     width: 100%; padding: 10px; background: none;
     border: 1px solid var(--border); border-radius: var(--r);
@@ -400,13 +412,22 @@
     </div>
 
     <div class="card">
-      <div class="card-lbl">Export</div>
+      <div class="card-lbl">Export &amp; Bagikan</div>
       <button class="btn-export" id="btn-export" disabled>
         <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M7.5 2v7M5 6.5l2.5 2.5 2.5-2.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M2 11v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
         </svg>
         Export .TXT
+      </button>
+      <button class="btn-share" id="btn-share" disabled>
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11.5" cy="3" r="1.8"/>
+          <circle cx="3.5"  cy="7.5" r="1.8"/>
+          <circle cx="11.5" cy="12" r="1.8"/>
+          <path d="M5.2 8.4l4.2 2.8M9.4 3.8L5.2 6.6" stroke-linecap="round"/>
+        </svg>
+        Bagikan via WhatsApp
       </button>
       <div class="fmt-note" style="margin-top:8px">
         Format:<br>
@@ -583,10 +604,32 @@ document.getElementById('modal-overlay').addEventListener('click', function(e){
 });
 
 // ═══════════════════════════════════════════════════════════════
+//  BEEP — Web Audio API (offline, no file needed)
+// ═══════════════════════════════════════════════════════════════
+var audioCtx = null;
+function beep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var osc  = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type      = 'sine';
+    osc.frequency.setValueAtTime(1046, audioCtx.currentTime);        // C6
+    osc.frequency.setValueAtTime(1318, audioCtx.currentTime + 0.08); // E6
+    gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.22);
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
 //  SAVE
 // ═══════════════════════════════════════════════════════════════
 function saveItem(code, qty) {
   scanData.set(code, qty);
+  beep();
   showFlash(code, qty);
   renderTable();
   renderStats();
@@ -700,7 +743,7 @@ function esc(s) {
 function renderTable() {
   var tbody = document.getElementById('tbl-body');
   document.getElementById('hdr-badge').textContent = scanData.size + ' item';
-  document.getElementById('btn-export').disabled = scanData.size === 0;
+  syncButtons();
   if (scanData.size === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td></tr>';
     return;
@@ -746,6 +789,27 @@ function renderStats() {
   document.getElementById('st-item').textContent  = scanData.size;
   document.getElementById('st-total').textContent = total;
   document.getElementById('st-max').textContent   = scanData.size ? maxCode + ' ×' + maxQty : '—';
+  syncButtons();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BUILD TEXT CONTENT
+// ═══════════════════════════════════════════════════════════════
+function buildTextContent() {
+  var now   = new Date();
+  var pad   = function(n){ return String(n).padStart(2,'0'); };
+  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var lines = [
+    'SPAREPART SCAN RESULT',
+    'Tanggal   : ' + stamp,
+    'Total item: ' + scanData.size,
+    '',
+    'BARCODE          QTY',
+    '--------------------  ---'
+  ];
+  scanData.forEach(function(qty, code){ lines.push(code + '          ' + qty); });
+  return { text: lines.join('\n'), stamp: stamp, fname: 'scan_' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + '.txt' };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -753,29 +817,70 @@ function renderStats() {
 // ═══════════════════════════════════════════════════════════════
 document.getElementById('btn-export').addEventListener('click', function(){
   if (scanData.size === 0) { toast('Belum ada data'); return; }
-  var now  = new Date();
-  var pad  = function(n){ return String(n).padStart(2,'0'); };
-  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
-              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-  var fname = 'scan_' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + '.txt';
-  var lines = [
-    'SPAREPART SCAN RESULT',
-    'Tanggal   : ' + stamp,
-    'Total item: ' + scanData.size,
-    '',
-    'BARCODE\tQTY',
-    '--------------------\t---'
-  ];
-  scanData.forEach(function(qty, code){ lines.push(code + '\t' + qty); });
-  var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  var d    = buildTextContent();
+  var blob = new Blob([d.text], { type: 'text/plain;charset=utf-8' });
   var url  = URL.createObjectURL(blob);
   var a    = document.createElement('a');
-  a.href = url; a.download = fname;
+  a.href = url; a.download = d.fname;
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  toast('File ' + fname + ' diunduh');
+  toast('File ' + d.fname + ' diunduh');
 });
+
+// ═══════════════════════════════════════════════════════════════
+//  SHARE — Web Share API → WhatsApp fallback
+// ═══════════════════════════════════════════════════════════════
+document.getElementById('btn-share').addEventListener('click', function(){
+  if (scanData.size === 0) { toast('Belum ada data'); return; }
+  var d = buildTextContent();
+
+  // Buat teks ringkas untuk WhatsApp
+  var now   = new Date();
+  var pad   = function(n){ return String(n).padStart(2,'0'); };
+  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var waLines = ['*SPAREPART SCAN RESULT*', 'Tanggal: ' + stamp, 'Total: ' + scanData.size + ' item', ''];
+  waLines.push('```');
+  waLines.push('BARCODE              QTY');
+  waLines.push('─────────────────────────');
+  scanData.forEach(function(qty, code){
+    var pad2 = code.length < 20 ? code + Array(21 - code.length).join(' ') : code.substring(0,20);
+    waLines.push(pad2 + qty);
+  });
+  waLines.push('```');
+  var waText = waLines.join('\n');
+
+  // Coba Web Share API dulu (HP modern)
+  if (navigator.share) {
+    navigator.share({
+      title: 'Sparepart Scan Result',
+      text:  waText
+    }).then(function(){
+      toast('Berhasil dibagikan');
+    }).catch(function(e){
+      if (e.name !== 'AbortError') fallbackWhatsApp(waText);
+    });
+  } else {
+    // Fallback: buka WhatsApp langsung
+    fallbackWhatsApp(waText);
+  }
+});
+
+function fallbackWhatsApp(text) {
+  var encoded = encodeURIComponent(text);
+  // wa.me tanpa nomor = pilih kontak sendiri
+  window.open('https://wa.me/?text=' + encoded, '_blank');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SYNC BUTTON STATES
+// ═══════════════════════════════════════════════════════════════
+function syncButtons() {
+  var empty = scanData.size === 0;
+  document.getElementById('btn-export').disabled = empty;
+  document.getElementById('btn-share').disabled  = empty;
+}
 
 // ═══════════════════════════════════════════════════════════════
 //  RESET
