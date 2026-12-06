@@ -354,7 +354,7 @@
       <div class="card-lbl">Input Manual / Scanner USB</div>
       <div class="input-row">
         <input class="scan-input" id="scan-input" type="text"
-               placeholder="Ketik kode lalu Enter…"
+               placeholder=""
                autocomplete="off" autocorrect="off" spellcheck="false">
         <button class="btn-add" id="btn-add">Tambah</button>
       </div>
@@ -566,11 +566,11 @@ function closeModal() {
 function confirmModal() {
   var inp = document.getElementById('modal-qty');
   var v   = parseInt(inp.value);
-  if (isNaN(v) || v < 1) {
+  if (isNaN(v) || v < 0) {
     inp.classList.add('err');
     setTimeout(function(){ inp.classList.remove('err'); }, 600);
     inp.focus();
-    toast('Masukkan angka qty yang valid (min 1)');
+    toast('Masukkan angka qty yang valid (min 0)');
     return;
   }
   var code = pendingCode;
@@ -646,6 +646,7 @@ function onScanSuccess(decodedText) {
   if (code === lastCode && now - lastTime < 2500) return;
   lastCode = code; lastTime = now;
   if (navigator.vibrate) navigator.vibrate(60);
+  beep();
   openModal(code);
 }
 
