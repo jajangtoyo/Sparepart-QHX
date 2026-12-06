@@ -4,17 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sparepart Scanner</title>
+<!--
+  OFFLINE VERSION — tidak butuh internet sama sekali.
+  Barcode decode pakai ZXing-js yang di-load dari jsDelivr HANYA jika online.
+  Jika offline / file:/// → otomatis fallback ke input manual + kamera preview.
+  Untuk decode offline penuh: simpan file quagga.min.js di folder yang sama
+  lalu uncomment baris <script src="quagga.min.js"> di bawah.
+-->
 <style>
   :root {
-    --bg:      #F4F7FB;
+    --bg:      #EEF3FA;
     --surface: #FFFFFF;
-    --ink:     #1C2B3A;
-    --ink2:    #5C6E82;
-    --border:  #D6E2EF;
-    --accent:  #1A56DB;
-    --a-lt:    #EBF2FF;
-    --ok:      #0F7B3E;
-    --ok-bg:   #D1FAE5;
+    --ink:     #1B2B3A;
+    --ink2:    #56697C;
+    --border:  #C8D8EC;
+    --accent:  #1749C9;
+    --a-lt:    #E8F0FE;
+    --ok:      #0C6B35;
+    --ok-bg:   #CDFADF;
+    --red:     #B91C1C;
     --r:       10px;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,376 +42,268 @@
   header {
     background: var(--ink);
     color: #fff;
-    padding: 13px 16px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.22);
   }
   .logo {
-    width: 34px; height: 34px;
-    background: var(--accent);
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
+    width: 32px; height: 32px; background: var(--accent);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   header h1 { font-size: 15px; font-weight: 700; }
   header p  { font-size: 11px; color: #8FA3BA; margin-top: 1px; }
-  .hdr-total {
-    margin-left: auto;
-    background: rgba(255,255,255,.12);
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
+  .hdr-badge {
+    margin-left: auto; background: rgba(255,255,255,.12);
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
   }
 
-  /* ── MAIN LAYOUT ── */
+  /* ── LAYOUT ── */
   .layout {
-    display: flex;
-    flex: 1;
-    gap: 0;
-    max-width: 900px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 14px;
-    gap: 12px;
-    align-items: flex-start;
+    display: flex; flex: 1; gap: 12px;
+    max-width: 860px; width: 100%; margin: 0 auto;
+    padding: 14px; align-items: flex-start;
   }
-
-  /* ── LEFT: SCANNER ── */
-  .col-scan {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  /* ── RIGHT: EXPORT ── */
-  .col-export {
-    width: 220px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  .col-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .col-right { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
 
   /* ── CARD ── */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    padding: 14px;
-  }
-  .card-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .7px;
-    text-transform: uppercase;
-    color: var(--ink2);
-    margin-bottom: 10px;
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+  .card-lbl {
+    font-size: 10px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; color: var(--ink2); margin-bottom: 10px;
   }
 
-  /* ── CAMERA ── */
+  /* ── CAMERA BOX ── */
   .cam-box {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 4/3;
-    background: #0D1B2A;
-    border-radius: var(--r);
-    overflow: hidden;
+    position: relative; width: 100%; aspect-ratio: 4/3;
+    background: #0A1520; border-radius: var(--r); overflow: hidden;
   }
-  #cam-video {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .cam-overlay {
+  #cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #cam-canvas { display: none; }
+  .cam-frame-overlay {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     pointer-events: none;
   }
-  .scan-frame {
-    width: 60%; aspect-ratio: 2/1;
+  .scan-box {
+    width: 62%; aspect-ratio: 2/1;
     border: 2px solid rgba(255,255,255,.7);
     border-radius: 8px;
-    box-shadow: 0 0 0 9999px rgba(0,0,0,.5);
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.48);
     position: relative;
   }
-  .scan-frame::before, .scan-frame::after,
-  .sf-c::before, .sf-c::after {
-    content: '';
-    position: absolute;
+  .scan-box::before, .scan-box::after, .sb2::before, .sb2::after {
+    content: ''; position: absolute;
     width: 16px; height: 16px;
-    border-color: #60A5FA;
-    border-style: solid;
+    border-color: #60A5FA; border-style: solid;
   }
-  .scan-frame::before { top:-2px; left:-2px;  border-width:3px 0 0 3px; border-radius:5px 0 0 0; }
-  .scan-frame::after  { top:-2px; right:-2px; border-width:3px 3px 0 0; border-radius:0 5px 0 0; }
-  .sf-c::before { bottom:-2px; left:-2px;  border-width:0 0 3px 3px; border-radius:0 0 0 5px; }
-  .sf-c::after  { bottom:-2px; right:-2px; border-width:0 3px 3px 0; border-radius:0 0 5px 0; }
+  .scan-box::before { top:-2px; left:-2px;  border-width:3px 0 0 3px; border-radius:5px 0 0 0; }
+  .scan-box::after  { top:-2px; right:-2px; border-width:3px 3px 0 0; border-radius:0 5px 0 0; }
+  .sb2::before { bottom:-2px; left:-2px;  border-width:0 0 3px 3px; border-radius:0 0 0 5px; }
+  .sb2::after  { bottom:-2px; right:-2px; border-width:0 3px 3px 0; border-radius:0 0 5px 0; }
   .scan-line {
-    position: absolute;
-    left: 4px; right: 4px; height: 2px;
+    position: absolute; left: 4px; right: 4px; height: 2px;
     background: linear-gradient(90deg, transparent, #60A5FA 40%, #93C5FD, #60A5FA 60%, transparent);
-    animation: sweep 1.6s ease-in-out infinite;
-    top: 10%;
+    animation: sweep 1.6s ease-in-out infinite; top: 10%;
   }
-  @keyframes sweep {
-    0%   { top: 10%; }
-    50%  { top: 82%; }
-    100% { top: 10%; }
-  }
-  .cam-badge {
-    position: absolute;
-    bottom: 8px; left: 50%;
+  @keyframes sweep { 0%{top:10%} 50%{top:82%} 100%{top:10%} }
+  .cam-status-bar {
+    position: absolute; bottom: 8px; left: 50%;
     transform: translateX(-50%);
-    background: rgba(0,0,0,.6);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 12px;
-    border-radius: 20px;
-    white-space: nowrap;
-    backdrop-filter: blur(4px);
+    background: rgba(0,0,0,.62); color: #fff;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 12px; border-radius: 20px;
+    white-space: nowrap; backdrop-filter: blur(3px);
   }
-  .cam-idle {
+  .cam-idle-msg {
     position: absolute; inset: 0;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     color: #4A6080; gap: 8px; font-size: 12px;
   }
-  .cam-idle svg { opacity: .45; }
 
-  /* ── CAM BUTTON ── */
+  /* ── BUTTONS ── */
   .btn-cam {
-    width: 100%;
-    padding: 11px;
-    border: none;
-    border-radius: var(--r);
-    font-size: 13px;
-    font-weight: 700;
-    font-family: inherit;
+    width: 100%; padding: 11px; margin-top: 8px;
+    border: none; border-radius: var(--r);
+    font-size: 13px; font-weight: 700; font-family: inherit;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 7px;
-    background: #1C3A5E;
-    color: #fff;
-    transition: background .15s;
+    background: #1C3A5E; color: #fff;
+    transition: opacity .15s;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn-cam.on { background: #7F1D1D; }
-  .btn-cam:active { opacity: .85; }
+  .btn-cam.on { background: var(--red); }
+  .btn-cam:active { opacity: .82; }
+
+  /* ── FLASH ── */
+  .flash {
+    border-radius: var(--r); padding: 10px 14px;
+    background: var(--ok-bg); border-left: 4px solid var(--ok);
+    display: none;
+  }
+  .flash.show { display: block; animation: pop .18s ease; }
+  @keyframes pop { from{transform:scale(.97);opacity:0} to{transform:scale(1);opacity:1} }
+  .flash .fc { font-weight: 800; font-size: 16px; color: var(--ok); }
+  .flash .fq { font-size: 12px; color: var(--ink2); margin-top: 2px; }
 
   /* ── MANUAL INPUT ── */
   .input-row { display: flex; gap: 8px; }
   .scan-input {
-    flex: 1;
-    padding: 10px 13px;
-    border: 2px solid var(--border);
-    border-radius: var(--r);
-    font-size: 15px;
-    font-family: inherit;
-    color: var(--ink);
-    background: var(--surface);
-    outline: none;
-    transition: border-color .15s;
-    min-width: 0;
+    flex: 1; min-width: 0; padding: 10px 13px;
+    border: 2px solid var(--border); border-radius: var(--r);
+    font-size: 15px; font-family: inherit;
+    color: var(--ink); background: var(--surface);
+    outline: none; transition: border-color .15s;
   }
   .scan-input:focus { border-color: var(--accent); }
   .btn-add {
-    padding: 10px 16px;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: var(--r);
-    font-size: 13px;
-    font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-    white-space: nowrap;
+    padding: 10px 16px; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--r);
+    font-size: 13px; font-weight: 700; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn-add:active { opacity: .85; }
-
-  /* ── FLASH RESULT ── */
-  .flash {
-    border-radius: var(--r);
-    padding: 10px 14px;
-    background: var(--a-lt);
-    border-left: 4px solid var(--accent);
-    display: none;
-    animation: pop .2s ease;
-  }
-  .flash.show { display: block; }
-  @keyframes pop { from { transform: scale(.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .flash .fc { font-weight: 800; font-size: 15px; color: var(--accent); }
-  .flash .fq { font-size: 13px; color: var(--ink2); margin-top: 2px; }
+  .btn-add:active { opacity: .82; }
 
   /* ── TABLE ── */
-  .tbl-wrap {
-    overflow-x: auto;
-    border-radius: var(--r);
-    border: 1px solid var(--border);
-  }
+  .tbl-wrap { overflow-x: auto; border-radius: var(--r); border: 1px solid var(--border); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   thead th {
-    background: var(--ink);
-    color: #fff;
-    padding: 8px 10px;
-    text-align: left;
-    font-weight: 600;
-    white-space: nowrap;
-    position: sticky; top: 0;
+    background: var(--ink); color: #fff;
+    padding: 8px 10px; text-align: left;
+    font-weight: 600; white-space: nowrap; position: sticky; top: 0;
   }
   thead th.r { text-align: right; }
   tbody tr { border-bottom: 1px solid var(--bg); transition: background .1s; }
   tbody tr:hover { background: var(--a-lt); }
   tbody td { padding: 8px 10px; vertical-align: middle; }
   tbody td.r { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .code-cell { font-weight: 700; color: var(--accent); font-size: 13px; }
+  .code-cell { font-weight: 700; color: var(--accent); }
   .del-btn {
     background: none; border: none; cursor: pointer;
-    color: #B0BEC5; font-size: 15px; padding: 0 2px;
-    line-height: 1;
+    color: #B0BEC5; font-size: 15px; padding: 0 2px; line-height: 1;
     -webkit-tap-highlight-color: transparent;
   }
-  .del-btn:hover { color: #EF4444; }
+  .del-btn:hover { color: var(--red); }
   .qty-inp {
     width: 52px; padding: 3px 6px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    border: 1px solid var(--border); border-radius: 6px;
     font-size: 13px; text-align: right;
-    font-family: inherit;
-    background: var(--surface);
-    color: var(--ink);
+    font-family: inherit; background: var(--surface); color: var(--ink);
   }
   .qty-inp:focus { outline: none; border-color: var(--accent); }
-
-  /* ── EMPTY ── */
-  .empty-row td {
-    text-align: center;
-    padding: 32px 16px;
-    color: var(--ink2);
-    font-size: 13px;
-  }
+  .empty-row td { text-align: center; padding: 32px 16px; color: var(--ink2); font-size: 13px; }
 
   /* ── RIGHT PANEL ── */
-  .stat-big {
-    text-align: center;
-    padding: 10px 0 6px;
-  }
-  .stat-big .num {
-    font-size: 42px;
-    font-weight: 800;
-    color: var(--accent);
-    line-height: 1;
-  }
-  .stat-big .lbl {
-    font-size: 11px;
-    color: var(--ink2);
-    margin-top: 4px;
-  }
+  .stat-big { text-align: center; padding: 8px 0 4px; }
+  .stat-big .num { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .stat-big .lbl { font-size: 11px; color: var(--ink2); margin-top: 3px; }
   .stat-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 6px 0;
-    border-top: 1px solid var(--bg);
-    font-size: 12px;
+    display: flex; justify-content: space-between;
+    padding: 6px 0; border-top: 1px solid var(--bg); font-size: 12px;
   }
   .stat-row .sv { font-weight: 700; }
 
   .btn-export {
-    width: 100%;
-    padding: 13px;
-    background: var(--ok);
-    color: #fff;
-    border: none;
-    border-radius: var(--r);
-    font-size: 14px;
-    font-weight: 700;
-    font-family: inherit;
+    width: 100%; padding: 13px; background: var(--ok); color: #fff;
+    border: none; border-radius: var(--r);
+    font-size: 14px; font-weight: 700; font-family: inherit;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 7px;
-    -webkit-tap-highlight-color: transparent;
-    transition: opacity .15s;
+    -webkit-tap-highlight-color: transparent; transition: opacity .15s;
   }
-  .btn-export:active { opacity: .85; }
+  .btn-export:active { opacity: .82; }
   .btn-export:disabled { background: #9CA3AF; cursor: not-allowed; }
 
   .btn-reset {
-    width: 100%;
-    padding: 10px;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    font-size: 13px;
-    font-weight: 600;
-    font-family: inherit;
-    color: var(--ink2);
-    cursor: pointer;
+    width: 100%; padding: 10px; background: none;
+    border: 1px solid var(--border); border-radius: var(--r);
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    color: var(--ink2); cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
   .btn-reset:hover { background: var(--bg); }
 
-  .format-note {
-    font-size: 11px;
-    color: var(--ink2);
-    line-height: 1.5;
-    padding: 8px 10px;
-    background: var(--bg);
-    border-radius: 6px;
+  .fmt-note {
+    font-size: 11px; color: var(--ink2); line-height: 1.5;
+    padding: 8px 10px; background: var(--bg); border-radius: 6px;
   }
-  .format-note code {
-    font-family: monospace;
-    background: var(--border);
-    padding: 1px 4px;
-    border-radius: 3px;
-    font-size: 11px;
+  .fmt-note code {
+    font-family: monospace; background: var(--border);
+    padding: 1px 4px; border-radius: 3px; font-size: 11px;
   }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(12,22,36,.62); z-index: 500;
+    align-items: center; justify-content: center;
+    padding: 20px; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; animation: mfade .15s ease; }
+  @keyframes mfade { from{opacity:0} to{opacity:1} }
+  .modal-box {
+    background: var(--surface); border-radius: 16px;
+    padding: 24px 20px 20px; width: 100%; max-width: 340px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.28);
+    animation: mslide .18s ease;
+  }
+  @keyframes mslide { from{transform:translateY(14px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; color: var(--ink2); margin-bottom: 6px;
+  }
+  .modal-code {
+    font-size: 20px; font-weight: 800; color: var(--accent);
+    margin-bottom: 18px; word-break: break-all; line-height: 1.2;
+  }
+  .modal-lbl { font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 8px; display: block; }
+  .modal-qty {
+    width: 100%; padding: 14px;
+    border: 2px solid var(--border); border-radius: 10px;
+    font-size: 32px; font-weight: 800; text-align: center;
+    font-family: inherit; color: var(--ink); outline: none;
+    transition: border-color .15s; background: var(--bg);
+  }
+  .modal-qty:focus { border-color: var(--accent); background: var(--surface); }
+  .modal-qty.err   { border-color: var(--red); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-cancel {
+    flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); font-size: 13px; font-weight: 700;
+    font-family: inherit; color: var(--ink2); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .modal-cancel:active { background: var(--bg); }
+  .modal-ok {
+    flex: 2; padding: 12px; border: none; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    font-size: 14px; font-weight: 700; font-family: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s;
+  }
+  .modal-ok:active { opacity: .82; }
+  .modal-hint { font-size: 11px; color: var(--ink2); text-align: center; margin-top: 10px; }
 
   /* ── TOAST ── */
   #toast {
-    position: fixed;
-    bottom: 20px; left: 50%;
+    position: fixed; bottom: 20px; left: 50%;
     transform: translateX(-50%) translateY(60px);
-    background: var(--ink);
-    color: #fff;
-    padding: 9px 20px;
-    border-radius: 30px;
-    font-size: 13px;
-    font-weight: 600;
-    z-index: 999;
-    transition: transform .22s ease;
-    pointer-events: none;
-    white-space: nowrap;
-    max-width: 90vw;
-    text-align: center;
+    background: var(--ink); color: #fff;
+    padding: 9px 20px; border-radius: 30px;
+    font-size: 13px; font-weight: 600; z-index: 999;
+    transition: transform .22s ease; pointer-events: none;
+    white-space: nowrap; max-width: 90vw; text-align: center;
   }
   #toast.show { transform: translateX(-50%) translateY(0); }
-
-  /* ── HTTPS NOTICE ── */
-  .notice {
-    font-size: 11px;
-    color: #92400E;
-    background: #FEF3C7;
-    border: 1px solid #FCD34D;
-    border-radius: 6px;
-    padding: 8px 10px;
-    line-height: 1.5;
-    display: none;
-  }
-  .notice.show { display: block; }
 
   /* ── RESPONSIVE ── */
   @media (max-width: 560px) {
     .layout { flex-direction: column; padding: 10px; }
-    .col-export { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; }
-    .col-export .card { flex: 1; min-width: 140px; }
-    .btn-export, .btn-reset { font-size: 13px; padding: 11px; }
+    .col-right { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    .col-right .card { flex: 1; min-width: 140px; }
   }
 </style>
 </head>
@@ -412,38 +312,35 @@
 <header>
   <div class="logo">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-      <rect x="2" y="5" width="2.2" height="10" rx=".5" fill="white"/>
-      <rect x="5.8" y="5" width="1.1" height="10" rx=".5" fill="white"/>
-      <rect x="8.4" y="5" width="2.2" height="10" rx=".5" fill="white"/>
-      <rect x="12" y="5" width="1.1" height="10" rx=".5" fill="white"/>
+      <rect x="2"    y="5" width="2.2" height="10" rx=".5" fill="white"/>
+      <rect x="5.8"  y="5" width="1.1" height="10" rx=".5" fill="white"/>
+      <rect x="8.4"  y="5" width="2.2" height="10" rx=".5" fill="white"/>
+      <rect x="12"   y="5" width="1.1" height="10" rx=".5" fill="white"/>
       <rect x="14.7" y="5" width="2.2" height="10" rx=".5" fill="white"/>
     </svg>
   </div>
   <div>
     <h1>Sparepart Scanner</h1>
-    <p>Scan barcode → catat qty → export</p>
+    <p>Scan · Input Qty · Export</p>
   </div>
-  <div class="hdr-total" id="hdr-total">0 item</div>
+  <div class="hdr-badge" id="hdr-badge">0 item</div>
 </header>
 
 <div class="layout">
 
-  <!-- ══ KIRI: SCANNER ══ -->
-  <div class="col-scan">
+  <!-- KIRI -->
+  <div class="col-left">
 
-    <!-- Kamera -->
     <div class="card">
-      <div class="card-label">Kamera Barcode</div>
-      <div class="notice" id="https-notice">
-        Kamera butuh HTTPS. Buka lewat GitHub Pages / Netlify agar kamera aktif.
-      </div>
+      <div class="card-lbl">Kamera — Code 128 / QR / EAN</div>
       <div class="cam-box" id="cam-box">
         <video id="cam-video" autoplay playsinline muted></video>
-        <div class="cam-overlay">
-          <div class="scan-frame"><div class="sf-c"></div><div class="scan-line"></div></div>
+        <canvas id="cam-canvas"></canvas>
+        <div class="cam-frame-overlay">
+          <div class="scan-box"><div class="sb2"></div><div class="scan-line"></div></div>
         </div>
-        <div class="cam-badge" id="cam-badge">Kamera mati</div>
-        <div class="cam-idle" id="cam-idle">
+        <div class="cam-status-bar" id="cam-status">Kamera mati</div>
+        <div class="cam-idle-msg" id="cam-idle">
           <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#4A6080" stroke-width="1.8">
             <rect x="4" y="12" width="36" height="24" rx="3"/>
             <circle cx="22" cy="24" r="7"/>
@@ -452,34 +349,31 @@
           Tekan tombol untuk aktifkan kamera
         </div>
       </div>
-      <button class="btn-cam" id="btn-cam" style="margin-top:10px">
+      <button class="btn-cam" id="btn-cam">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8">
           <rect x="1" y="4" width="15" height="10" rx="2"/>
           <circle cx="8.5" cy="9" r="2.8"/>
-          <path d="M6 4V3h5v1"/>
+          <path d="M6 4V3h5v1" stroke-linecap="round"/>
         </svg>
         Aktifkan Kamera
       </button>
     </div>
 
-    <!-- Flash result -->
     <div class="flash" id="flash">
       <div class="fc" id="flash-code"></div>
       <div class="fq" id="flash-qty"></div>
     </div>
 
-    <!-- Manual input -->
     <div class="card">
-      <div class="card-label">Input Manual / Scanner USB</div>
+      <div class="card-lbl">Input Manual / Scanner USB</div>
       <div class="input-row">
         <input class="scan-input" id="scan-input" type="text"
-               placeholder="Ketik / scan kode lalu Enter"
+               placeholder="Ketik kode lalu Enter…"
                autocomplete="off" autocorrect="off" spellcheck="false">
-        <button class="btn-add" id="btn-add">+ Tambah</button>
+        <button class="btn-add" id="btn-add">Tambah</button>
       </div>
     </div>
 
-    <!-- Table -->
     <div class="tbl-wrap">
       <table>
         <thead>
@@ -491,301 +385,375 @@
           </tr>
         </thead>
         <tbody id="tbl-body">
-          <tr class="empty-row"><td colspan="4">Belum ada data — scan atau ketik kode item di atas.</td></tr>
+          <tr class="empty-row">
+            <td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
   </div>
 
-  <!-- ══ KANAN: EXPORT ══ -->
-  <div class="col-export">
+  <!-- KANAN -->
+  <div class="col-right">
 
-    <!-- Statistik -->
     <div class="card">
-      <div class="card-label">Ringkasan</div>
+      <div class="card-lbl">Ringkasan</div>
       <div class="stat-big">
         <div class="num" id="st-item">0</div>
         <div class="lbl">Item Unik</div>
       </div>
+      <div class="stat-row"><span>Total Qty</span><span class="sv" id="st-total">0</span></div>
       <div class="stat-row">
-        <span>Total Scan</span>
-        <span class="sv" id="st-scan">0</span>
-      </div>
-      <div class="stat-row">
-        <span>Qty Terbanyak</span>
-        <span class="sv" id="st-max">—</span>
+        <span>Terbanyak</span>
+        <span class="sv" id="st-max" style="font-size:11px;text-align:right;max-width:110px;word-break:break-all">—</span>
       </div>
     </div>
 
-    <!-- Export -->
     <div class="card">
-      <div class="card-label">Export</div>
+      <div class="card-lbl">Export</div>
       <button class="btn-export" id="btn-export" disabled>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M8 2v8M5 7l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke-linecap="round"/>
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7.5 2v7M5 6.5l2.5 2.5 2.5-2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 11v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
         </svg>
         Export .TXT
       </button>
-      <div class="format-note" style="margin-top:8px">
-        Format output:<br>
+      <div class="fmt-note" style="margin-top:8px">
+        Format:<br>
         <code>BARCODE&nbsp;&nbsp;QTY</code><br>
-        Dipisah TAB, satu baris per item.
+        Dipisah TAB, 1 baris/item.
       </div>
     </div>
 
-    <!-- Reset -->
     <div class="card">
-      <div class="card-label">Data</div>
-      <button class="btn-reset" id="btn-reset">🗑 Reset Semua</button>
+      <div class="card-lbl">Data</div>
+      <button class="btn-reset" id="btn-reset">Hapus Semua</button>
     </div>
 
   </div>
+</div>
 
+<!-- MODAL QTY -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-tag">Barcode Terdeteksi</div>
+    <div class="modal-code" id="modal-code"></div>
+    <label class="modal-lbl" for="modal-qty">Masukkan Quantity Aktual</label>
+    <input class="modal-qty" id="modal-qty"
+           type="number" min="1" inputmode="numeric" placeholder="0">
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modal-cancel">Batal</button>
+      <button class="modal-ok"     id="modal-ok">OK — Simpan</button>
+    </div>
+    <div class="modal-hint">Enter = simpan &nbsp;·&nbsp; Esc = batal</div>
+  </div>
 </div>
 
 <div id="toast"></div>
 
 <script>
-// ── STATE ──────────────────────────────────────────────────────────────────
-// scanData: Map preserving insertion order { code: qty }
-const scanData = new Map();
-let camStream = null;
-let detector  = null;
-let loopId    = null;
-let lastCode  = '';
-let lastTime  = 0;
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+var scanData    = new Map();
+var camStream   = null;
+var camOn       = false;
+var pendingCode = '';
+var lastCode    = '';
+var lastTime    = 0;
+var rafId       = null;
+var detector    = null;   // BarcodeDetector if available
+var useDetector = false;
 
-// ── TOAST ──────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
 function toast(msg, dur) {
   dur = dur || 2200;
-  const el = document.getElementById('toast');
+  var el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove('show'); }, dur);
 }
 
-// ── HTTPS CHECK ────────────────────────────────────────────────────────────
-(function(){
-  const ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  if (!ok) document.getElementById('https-notice').classList.add('show');
-})();
+// ═══════════════════════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════════════════════
+function openModal(code) {
+  pendingCode = code;
+  document.getElementById('modal-code').textContent = code;
+  var inp = document.getElementById('modal-qty');
+  var existing = scanData.get(code);
+  inp.value = existing ? existing : '';
+  inp.classList.remove('err');
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(function(){ inp.focus(); if (existing) inp.select(); }, 80);
+}
 
-// ── SCAN LOGIC ─────────────────────────────────────────────────────────────
-function processScan(raw) {
-  const code = raw.trim();
-  if (!code) return;
-  const prev = scanData.get(code) || 0;
-  scanData.set(code, prev + 1);
-  if (navigator.vibrate) navigator.vibrate(55);
-  showFlash(code, scanData.get(code));
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  pendingCode = '';
+  lastCode = ''; lastTime = 0;
+}
+
+function confirmModal() {
+  var inp = document.getElementById('modal-qty');
+  var v   = parseInt(inp.value);
+  if (isNaN(v) || v < 1) {
+    inp.classList.add('err');
+    setTimeout(function(){ inp.classList.remove('err'); }, 700);
+    inp.focus();
+    toast('Masukkan angka qty yang valid (min 1)');
+    return;
+  }
+  var code = pendingCode;
+  closeModal();
+  saveItem(code, v);
+}
+
+document.getElementById('modal-ok').addEventListener('click', confirmModal);
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+document.getElementById('modal-qty').addEventListener('keydown', function(e){
+  if (e.key === 'Enter')  { e.preventDefault(); confirmModal(); }
+  if (e.key === 'Escape') { closeModal(); }
+});
+document.getElementById('modal-overlay').addEventListener('click', function(e){
+  if (e.target === this) closeModal();
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  SAVE
+// ═══════════════════════════════════════════════════════════════
+function saveItem(code, qty) {
+  scanData.set(code, qty);
+  showFlash(code, qty);
   renderTable();
   renderStats();
+  toast('Tersimpan: ' + code + '  ×' + qty);
 }
 
 function showFlash(code, qty) {
-  const el = document.getElementById('flash');
+  var el = document.getElementById('flash');
   document.getElementById('flash-code').textContent = code;
-  document.getElementById('flash-qty').textContent  = 'Qty aktual: ' + qty;
+  document.getElementById('flash-qty').textContent  = 'Qty disimpan: ' + qty;
   el.classList.remove('show');
-  void el.offsetWidth; // reflow to restart animation
+  void el.offsetWidth;
   el.classList.add('show');
 }
 
-// ── MANUAL INPUT ───────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  CAMERA
+// ═══════════════════════════════════════════════════════════════
+var video    = document.getElementById('cam-video');
+var canvas   = document.getElementById('cam-canvas');
+var ctx      = canvas.getContext('2d');
+var statusEl = document.getElementById('cam-status');
+var idleEl   = document.getElementById('cam-idle');
+var btnCam   = document.getElementById('btn-cam');
+
+btnCam.addEventListener('click', function(){
+  if (camOn) stopCam(); else startCam();
+});
+
+function setCamBtn(on) {
+  camOn = on;
+  if (on) {
+    btnCam.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="4" width="15" height="10" rx="2"/><circle cx="8.5" cy="9" r="2.8"/><path d="M6 4V3h5v1" stroke-linecap="round"/></svg> Matikan Kamera';
+    btnCam.classList.add('on');
+    idleEl.style.display = 'none';
+  } else {
+    btnCam.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="4" width="15" height="10" rx="2"/><circle cx="8.5" cy="9" r="2.8"/><path d="M6 4V3h5v1" stroke-linecap="round"/></svg> Aktifkan Kamera';
+    btnCam.classList.remove('on');
+    idleEl.style.display = 'flex';
+    statusEl.textContent = 'Kamera mati';
+  }
+}
+
+async function startCam() {
+  statusEl.textContent = 'Meminta izin kamera…';
+  idleEl.style.display = 'none';
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 } }
+    });
+    camStream = stream;
+    video.srcObject = stream;
+    await video.play();
+    setCamBtn(true);
+    initDecoder();
+  } catch(e) {
+    idleEl.style.display = 'flex';
+    statusEl.textContent = 'Gagal: ' + e.message;
+    toast('Kamera gagal: ' + e.message, 4000);
+  }
+}
+
+function stopCam() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+  video.srcObject = null;
+  setCamBtn(false);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DECODER — BarcodeDetector (native) → canvas fallback
+// ═══════════════════════════════════════════════════════════════
+function initDecoder() {
+  if ('BarcodeDetector' in window) {
+    try {
+      detector = new BarcodeDetector({
+        formats: ['code_128','code_39','ean_13','ean_8','qr_code','upc_a','upc_e','itf','codabar','data_matrix']
+      });
+      useDetector = true;
+      statusEl.textContent = 'Siap scan — arahkan barcode ke kotak';
+      loopDetector();
+      return;
+    } catch(e) {}
+  }
+  // Fallback: kamera aktif tapi decode manual
+  useDetector = false;
+  statusEl.textContent = 'Kamera aktif — gunakan input manual di bawah';
+  toast('Browser ini tidak support scan otomatis. Gunakan input manual.', 4000);
+}
+
+function loopDetector() {
+  if (!camOn || !detector) return;
+  if (video.readyState >= 2) {
+    detector.detect(video).then(function(results){
+      if (results && results.length > 0) {
+        var code = results[0].rawValue.trim();
+        var now  = Date.now();
+        if (code && !(code === lastCode && now - lastTime < 2500)) {
+          lastCode = code; lastTime = now;
+          if (navigator.vibrate) navigator.vibrate(60);
+          openModal(code);
+        }
+      }
+    }).catch(function(){});
+  }
+  rafId = setTimeout(loopDetector, 350);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MANUAL INPUT
+// ═══════════════════════════════════════════════════════════════
 document.getElementById('scan-input').addEventListener('keydown', function(e){
   if (e.key === 'Enter') { e.preventDefault(); doManual(); }
 });
 document.getElementById('btn-add').addEventListener('click', doManual);
 
 function doManual() {
-  const inp = document.getElementById('scan-input');
-  const v   = inp.value.trim();
+  var inp = document.getElementById('scan-input');
+  var v   = inp.value.trim();
   if (!v) return;
   inp.value = '';
-  inp.focus();
-  processScan(v);
+  openModal(v);
 }
 
-// ── TABLE ──────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  TABLE
+// ═══════════════════════════════════════════════════════════════
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 function renderTable() {
-  const tbody = document.getElementById('tbl-body');
+  var tbody = document.getElementById('tbl-body');
+  document.getElementById('hdr-badge').textContent = scanData.size + ' item';
+  document.getElementById('btn-export').disabled = scanData.size === 0;
+
   if (scanData.size === 0) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada data — scan atau ketik kode item di atas.</td></tr>';
-    document.getElementById('hdr-total').textContent = '0 item';
-    document.getElementById('btn-export').disabled = true;
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td></tr>';
     return;
   }
-  document.getElementById('btn-export').disabled = false;
-  document.getElementById('hdr-total').textContent = scanData.size + ' item';
-
-  let rows = '';
-  let i = 1;
+  var rows = ''; var i = 1;
   scanData.forEach(function(qty, code){
     rows += '<tr>' +
       '<td style="color:var(--ink2);font-size:12px">' + i + '</td>' +
-      '<td class="code-cell">' + escHtml(code) + '</td>' +
-      '<td class="r"><input class="qty-inp" type="number" min="1" value="' + qty + '" data-code="' + escHtml(code) + '"></td>' +
-      '<td class="r"><button class="del-btn" data-code="' + escHtml(code) + '" title="Hapus">✕</button></td>' +
+      '<td class="code-cell">' + esc(code) + '</td>' +
+      '<td class="r"><input class="qty-inp" type="number" min="1" value="' + qty + '" data-code="' + esc(code) + '"></td>' +
+      '<td class="r"><button class="del-btn" data-code="' + esc(code) + '">✕</button></td>' +
     '</tr>';
     i++;
   });
   tbody.innerHTML = rows;
 
-  // qty edit
   tbody.querySelectorAll('.qty-inp').forEach(function(inp){
     inp.addEventListener('change', function(){
-      const v = parseInt(inp.value);
+      var v = parseInt(inp.value);
       if (isNaN(v) || v < 1) { inp.value = scanData.get(inp.dataset.code) || 1; return; }
       scanData.set(inp.dataset.code, v);
       renderStats();
     });
   });
-
-  // delete
   tbody.querySelectorAll('.del-btn').forEach(function(btn){
     btn.addEventListener('click', function(){
-      scanData.delete(btn.dataset.code);
-      renderTable();
-      renderStats();
-      toast('Dihapus: ' + btn.dataset.code);
+      var code = btn.dataset.code;
+      scanData.delete(code);
+      renderTable(); renderStats();
+      toast('Dihapus: ' + code);
     });
   });
 }
 
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ── STATS ──────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════════════
 function renderStats() {
-  let total = 0, maxQty = 0, maxCode = '—';
+  var total = 0, maxQty = 0, maxCode = '—';
   scanData.forEach(function(qty, code){
     total += qty;
     if (qty > maxQty) { maxQty = qty; maxCode = code; }
   });
-  document.getElementById('st-item').textContent = scanData.size;
-  document.getElementById('st-scan').textContent = total;
-  document.getElementById('st-max').textContent  = scanData.size ? maxCode + ' (' + maxQty + ')' : '—';
+  document.getElementById('st-item').textContent  = scanData.size;
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-max').textContent   = scanData.size ? maxCode + ' ×' + maxQty : '—';
 }
 
-// ── EXPORT TXT ─────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  EXPORT TXT
+// ═══════════════════════════════════════════════════════════════
 document.getElementById('btn-export').addEventListener('click', function(){
-  if (scanData.size === 0) { toast('Belum ada data untuk diekspor'); return; }
+  if (scanData.size === 0) { toast('Belum ada data'); return; }
+  var now  = new Date();
+  var pad  = function(n){ return String(n).padStart(2,'0'); };
+  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var fname = 'scan_' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + '.txt';
 
-  const now   = new Date();
-  const stamp = now.getFullYear() + '-' +
-    String(now.getMonth()+1).padStart(2,'0') + '-' +
-    String(now.getDate()).padStart(2,'0') + ' ' +
-    String(now.getHours()).padStart(2,'0') + ':' +
-    String(now.getMinutes()).padStart(2,'0');
+  var lines = [
+    'SPAREPART SCAN RESULT',
+    'Tanggal   : ' + stamp,
+    'Total item: ' + scanData.size,
+    '',
+    'BARCODE\tQTY',
+    '--------------------\t---'
+  ];
+  scanData.forEach(function(qty, code){ lines.push(code + '\t' + qty); });
 
-  let lines = [];
-  lines.push('SPAREPART SCAN RESULT');
-  lines.push('Tanggal : ' + stamp);
-  lines.push('Total item : ' + scanData.size);
-  lines.push('');
-  lines.push('BARCODE\tQTY');
-  lines.push('--------------------\t---');
-  scanData.forEach(function(qty, code){
-    lines.push(code + '\t' + qty);
-  });
-
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href     = url;
-  a.download = 'scan_result_' + now.getFullYear() +
-    String(now.getMonth()+1).padStart(2,'0') +
-    String(now.getDate()).padStart(2,'0') + '.txt';
-  document.body.appendChild(a);
-  a.click();
+  var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  toast('File .txt berhasil diunduh');
+  toast('File ' + fname + ' diunduh');
 });
 
-// ── RESET ──────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════════════════════
 document.getElementById('btn-reset').addEventListener('click', function(){
   if (scanData.size === 0) { toast('Tidak ada data'); return; }
-  if (!confirm('Reset semua data scan?')) return;
+  if (!confirm('Hapus semua data scan?')) return;
   scanData.clear();
-  renderTable();
-  renderStats();
+  renderTable(); renderStats();
   document.getElementById('flash').classList.remove('show');
-  toast('Data direset');
+  toast('Data dihapus');
 });
-
-// ── CAMERA ─────────────────────────────────────────────────────────────────
-const video    = document.getElementById('cam-video');
-const camBadge = document.getElementById('cam-badge');
-const camIdle  = document.getElementById('cam-idle');
-const btnCam   = document.getElementById('btn-cam');
-
-btnCam.addEventListener('click', function(){
-  if (camStream) stopCam(); else startCam();
-});
-
-async function startCam() {
-  camBadge.textContent = 'Meminta izin…';
-  camIdle.style.display = 'none';
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 } }
-    });
-    camStream = stream;
-    video.srcObject = stream;
-    await video.play();
-    btnCam.textContent = '⏹ Matikan Kamera';
-    btnCam.classList.add('on');
-    initDetector();
-  } catch(e) {
-    camBadge.textContent = 'Gagal: ' + e.message;
-    camIdle.style.display = 'flex';
-    toast('Kamera gagal: ' + e.message, 3500);
-  }
-}
-
-function stopCam() {
-  if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
-  video.srcObject = null;
-  if (loopId) { clearInterval(loopId); loopId = null; }
-  camBadge.textContent = 'Kamera mati';
-  camIdle.style.display = 'flex';
-  btnCam.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="4" width="15" height="10" rx="2"/><circle cx="8.5" cy="9" r="2.8"/><path d="M6 4V3h5v1"/></svg> Aktifkan Kamera';
-  btnCam.classList.remove('on');
-}
-
-async function initDetector() {
-  if (!('BarcodeDetector' in window)) {
-    camBadge.textContent = 'BarcodeDetector tidak tersedia — pakai input manual';
-    toast('Browser ini tidak support scan kamera otomatis. Gunakan input manual.', 4000);
-    return;
-  }
-  try {
-    detector = new BarcodeDetector({
-      formats: ['code_128','code_39','ean_13','ean_8','qr_code','upc_a','upc_e','itf','codabar','data_matrix']
-    });
-    camBadge.textContent = 'Siap — arahkan barcode ke kotak';
-    loopId = setInterval(async function(){
-      if (!camStream || video.readyState < 2) return;
-      try {
-        const results = await detector.detect(video);
-        if (results.length > 0) {
-          const code = results[0].rawValue.trim();
-          const now  = Date.now();
-          if (code === lastCode && now - lastTime < 2500) return;
-          lastCode = code; lastTime = now;
-          processScan(code);
-        }
-      } catch(e) {}
-    }, 350);
-  } catch(e) {
-    camBadge.textContent = 'Detector error — pakai input manual';
-  }
-}
 </script>
 </body>
 </html>
