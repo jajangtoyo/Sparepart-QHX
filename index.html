@@ -4,336 +4,488 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sparepart Scanner</title>
-<!--
-  ╔══════════════════════════════════════════════════════════════╗
-  ║  CARA PAKAI                                                  ║
-  ║  • HP / GitHub Pages  → buka langsung, kamera otomatis ✅   ║
-  ║  • PC file:///        → kamera tidak aktif (browser block)  ║
-  ║                         gunakan input manual / scanner USB  ║
-  ║  • PC localhost       → semua fitur aktif ✅                ║
-  ╚══════════════════════════════════════════════════════════════╝
--->
 <style>
+:root {
+  --bg:       #0F1923;
+  --surface:  #172130;
+  --surface2: #1E2D40;
+  --border:   #263548;
+  --ink:      #E8F0FA;
+  --ink2:     #7A95B0;
+  --ink3:     #3D5570;
+  --st:       #3B82F6;
+  --st-dim:   #1E3A5F;
+  --pk:       #A855F7;
+  --pk-dim:   #3B1F5E;
+  --ok:       #22C55E;
+  --ok-dim:   #14532D;
+  --warn:     #F59E0B;
+  --warn-dim: #451A03;
+  --red:      #EF4444;
+  --red-dim:  #450A0A;
+  --r:        12px;
+  --r-sm:     8px;
+}
+@media (prefers-color-scheme: light) {
   :root {
-    --bg:      #EDF2FA;
-    --surface: #FFFFFF;
-    --ink:     #1B2B3C;
-    --ink2:    #546478;
-    --border:  #C6D6EA;
-    --accent:  #1648C8;
-    --a-lt:    #E6EFFE;
-    --ok:      #0B6B34;
-    --ok-bg:   #C8F7DC;
-    --red:     #B91C1C;
-    --red-bg:  #FEE2E2;
-    --warn:    #92400E;
-    --warn-bg: #FEF3C7;
-    --r:       10px;
+    --bg:       #EDF2FA;
+    --surface:  #FFFFFF;
+    --surface2: #F1F5FB;
+    --border:   #C6D6EA;
+    --ink:      #1B2B3C;
+    --ink2:     #546478;
+    --ink3:     #A0B4C8;
+    --st-dim:   #DBEAFE;
+    --pk-dim:   #EDE9FE;
+    --ok-dim:   #DCFCE7;
+    --warn-dim: #FEF3C7;
+    --red-dim:  #FEE2E2;
   }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
-    background: var(--bg); color: var(--ink);
-    font-size: 14px; line-height: 1.6;
-    min-height: 100vh; display: flex; flex-direction: column;
-  }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  background: var(--bg); color: var(--ink);
+  font-size: 14px; line-height: 1.6;
+  min-height: 100vh; display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
 
-  /* HEADER */
-  header {
-    background: var(--ink); color: #fff;
-    padding: 12px 16px;
-    display: flex; align-items: center; gap: 10px;
-    position: sticky; bottom: 0; top: auto; z-index: 100;
-    box-shadow: 0 -2px 8px rgba(0,0,0,.22);
-  }
-  .logo {
-    width: 32px; height: 32px; background: var(--accent);
-    border-radius: 8px; display: flex; align-items: center;
-    justify-content: center; flex-shrink: 0;
-  }
-  header h1 { font-size: 15px; font-weight: 700; }
-  header p  { font-size: 11px; color: #8FA3BA; margin-top: 1px; }
-  .hdr-badge {
-    margin-left: auto; background: rgba(255,255,255,.12);
-    border-radius: 20px; padding: 4px 12px;
-    font-size: 12px; font-weight: 700; white-space: nowrap;
-  }
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; height: 52px;
+  position: sticky; top: 0; z-index: 200;
+  gap: 0;
+}
+.topbar-logo {
+  display: flex; align-items: center; gap: 9px;
+  margin-right: 20px; flex-shrink: 0;
+}
+.topbar-logo svg { display: block; }
+.topbar-logo span {
+  font-size: 14px; font-weight: 800; letter-spacing: -.3px;
+  color: var(--ink);
+}
+.tabs { display: flex; height: 100%; gap: 2px; }
+.tab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 0 16px; border: none; background: none;
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  color: var(--ink2); cursor: pointer; height: 100%;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  -webkit-tap-highlight-color: transparent; white-space: nowrap;
+}
+.tab .tab-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; opacity: .35;
+  transition: opacity .15s; flex-shrink: 0;
+}
+.tab.st.active { color: var(--st); border-bottom-color: var(--st); }
+.tab.pk.active { color: var(--pk); border-bottom-color: var(--pk); }
+.tab.st.active .tab-dot,
+.tab.pk.active .tab-dot { opacity: 1; }
+.topbar-right {
+  margin-left: auto; display: flex; align-items: center; gap: 10px;
+}
+.badge-count {
+  font-size: 11px; font-weight: 800;
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--surface2); color: var(--ink2);
+  border: 1px solid var(--border);
+}
 
-  /* LAYOUT */
-  .layout {
-    display: flex; flex: 1; gap: 12px;
-    max-width: 860px; width: 100%;
-    margin: 0 auto; padding: 14px;
-    align-items: flex-start;
-  }
-  .col-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  .col-right { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+/* ── MODE PILL ── */
+.mode-pill {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px; font-size: 11px; font-weight: 700;
+  letter-spacing: .5px; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  transition: background .2s;
+}
+.mode-pill.st { background: var(--st-dim); color: var(--st); }
+.mode-pill.pk { background: var(--pk-dim); color: var(--pk); }
+.mode-pill svg { flex-shrink: 0; }
 
-  /* CARD */
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
-  .card-lbl {
-    font-size: 10px; font-weight: 700; letter-spacing: .7px;
-    text-transform: uppercase; color: var(--ink2); margin-bottom: 10px;
-  }
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 14px;
+  max-width: 900px; width: 100%;
+  margin: 0 auto; padding: 14px;
+  align-items: start;
+}
+.col-left  { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.col-right { display: flex; flex-direction: column; gap: 10px; }
 
-  /* NOTICE BANNER */
-  .notice {
-    border-radius: var(--r); padding: 10px 14px;
-    font-size: 12px; line-height: 1.5; display: none;
-  }
-  .notice.show { display: block; }
-  .notice.warn { background: var(--warn-bg); border-left: 4px solid #F59E0B; color: var(--warn); }
-  .notice.info { background: var(--a-lt);    border-left: 4px solid var(--accent); color: var(--accent); }
-  .notice strong { display: block; font-size: 13px; margin-bottom: 2px; }
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+}
+.card-lbl {
+  font-size: 10px; font-weight: 700; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--ink3);
+  margin-bottom: 10px;
+}
 
-  /* SCANNER — html5-qrcode container */
-  #reader { width: 100%; border-radius: var(--r); overflow: hidden; background: #0A1520; min-height: 60px; }
-  #reader video { border-radius: var(--r) !important; width: 100% !important; }
-  #reader img   { display: none !important; }
-  #reader__scan_region { border-radius: var(--r); }
-  #reader__dashboard { padding: 8px 0 0 !important; }
-  #reader__dashboard_section_swaplink { display: none !important; }
-  #reader__status_span {
-    font-size: 12px !important; color: var(--ink2) !important;
-    font-family: inherit !important; display: block !important;
-    padding: 4px 0 !important;
-  }
-  #reader__camera_selection {
-    width: 100% !important; padding: 8px 10px !important;
-    border: 1px solid var(--border) !important; border-radius: 8px !important;
-    font-size: 13px !important; font-family: inherit !important;
-    background: var(--surface) !important; color: var(--ink) !important;
-    margin-bottom: 6px !important; outline: none !important;
-  }
-  #reader__camera_permission_button { display: none !important; }
-  #reader__filescan_input { display: none !important; }
+/* ── NOTICE ── */
+.notice {
+  border-radius: var(--r); padding: 10px 14px;
+  font-size: 12px; line-height: 1.5; display: none;
+}
+.notice.show { display: block; }
+.notice.warn {
+  background: var(--warn-dim);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  color: var(--warn);
+}
+.notice.info {
+  background: var(--st-dim);
+  border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
+  color: var(--st);
+}
+.notice strong { display: block; font-size: 13px; margin-bottom: 2px; }
 
-  /* CAM BUTTON */
-  .btn-cam {
-    width: 100%; padding: 11px; margin-top: 8px;
-    border: none; border-radius: var(--r);
-    font-size: 13px; font-weight: 700; font-family: inherit;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    background: #1C3A5E; color: #fff;
-    transition: opacity .15s; -webkit-tap-highlight-color: transparent;
-  }
-  .btn-cam.on { background: var(--red); }
-  .btn-cam:active { opacity: .82; }
-  .btn-cam:disabled { background: #9CA3AF; cursor: not-allowed; }
+/* ── SCANNER ── */
+#reader {
+  width: 100%; border-radius: var(--r-sm);
+  overflow: hidden; background: #060D14;
+  min-height: 60px; border: 1px solid var(--border);
+}
+#reader video { border-radius: var(--r-sm) !important; width: 100% !important; }
+#reader img   { display: none !important; }
+#reader__scan_region { border-radius: var(--r-sm); }
+#reader__dashboard { padding: 8px 0 0 !important; }
+#reader__dashboard_section_swaplink { display: none !important; }
+#reader__status_span {
+  font-size: 11px !important; color: var(--ink2) !important;
+  font-family: inherit !important; display: block !important; padding: 4px 0 !important;
+}
+#reader__camera_selection {
+  width: 100% !important; padding: 8px 10px !important;
+  border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important;
+  font-size: 13px !important; font-family: inherit !important;
+  background: var(--surface2) !important; color: var(--ink) !important;
+  margin-bottom: 6px !important; outline: none !important;
+}
+#reader__camera_permission_button,
+#reader__filescan_input { display: none !important; }
 
-  /* FLASH */
-  .flash {
-    border-radius: var(--r); padding: 10px 14px;
-    background: var(--ok-bg); border-left: 4px solid var(--ok); display: none;
-  }
-  .flash.show { display: block; animation: pop .18s ease; }
-  @keyframes pop { from{transform:scale(.97);opacity:0} to{transform:scale(1);opacity:1} }
-  .flash .fc { font-weight: 800; font-size: 16px; color: var(--ok); }
-  .flash .fq { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+/* ── CAM BUTTON ── */
+.btn-cam {
+  width: 100%; padding: 11px; margin-top: 10px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--surface2); color: var(--ink);
+  transition: background .15s, border-color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-cam:hover:not(:disabled) { background: var(--border); }
+.btn-cam.on { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+.btn-cam:disabled { opacity: .45; cursor: not-allowed; }
 
-  /* MANUAL INPUT */
-  .input-row { display: flex; gap: 8px; }
-  .scan-input {
-    flex: 1; min-width: 0; padding: 10px 13px;
-    border: 2px solid var(--border); border-radius: var(--r);
-    font-size: 15px; font-family: inherit;
-    color: var(--ink); background: var(--surface);
-    outline: none; transition: border-color .15s;
-  }
-  .scan-input:focus { border-color: var(--accent); }
-  .btn-add {
-    padding: 10px 16px; background: var(--accent); color: #fff;
-    border: none; border-radius: var(--r);
-    font-size: 13px; font-weight: 700; font-family: inherit;
-    cursor: pointer; white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-add:active { opacity: .82; }
+/* ── FLASH ── */
+.flash {
+  border-radius: var(--r); padding: 12px 14px;
+  display: none; border: 1px solid transparent;
+}
+.flash.show { display: flex; align-items: center; gap: 12px; animation: pop .18s ease; }
+.flash.is-new  { background: var(--ok-dim);   border-color: color-mix(in srgb, var(--ok) 25%, transparent); }
+.flash.is-upd  { background: var(--warn-dim);  border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+@keyframes pop { from{transform:scale(.97);opacity:0} to{transform:scale(1);opacity:1} }
+.flash-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.is-new .flash-icon { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.is-upd .flash-icon { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.flash-body { min-width: 0; }
+.flash-tag  { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 2px; }
+.is-new .flash-tag { color: var(--ok); }
+.is-upd .flash-tag { color: var(--warn); }
+.flash-code { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flash-qty  { font-size: 12px; color: var(--ink2); }
 
-  /* TABLE */
-  .tbl-wrap { overflow-x: auto; border-radius: var(--r); border: 1px solid var(--border); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  thead th {
-    background: var(--ink); color: #fff;
-    padding: 8px 10px; text-align: left;
-    font-weight: 600; white-space: nowrap; position: sticky; top: 0;
-  }
-  thead th.r { text-align: right; }
-  tbody tr { border-bottom: 1px solid var(--bg); transition: background .1s; }
-  tbody tr:hover { background: var(--a-lt); }
-  tbody td { padding: 8px 10px; vertical-align: middle; }
-  tbody td.r { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .code-cell { font-weight: 700; color: var(--accent); }
-  .del-btn {
-    background: none; border: none; cursor: pointer;
-    color: #B0BEC5; font-size: 15px; padding: 0 2px; line-height: 1;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .del-btn:hover { color: var(--red); }
-  .qty-inp {
-    width: 52px; padding: 3px 6px;
-    border: 1px solid var(--border); border-radius: 6px;
-    font-size: 13px; text-align: right;
-    font-family: inherit; background: var(--surface); color: var(--ink);
-  }
-  .qty-inp:focus { outline: none; border-color: var(--accent); }
-  .empty-row td { text-align: center; padding: 32px 16px; color: var(--ink2); font-size: 13px; }
+/* ── MANUAL INPUT ── */
+.input-row { display: flex; gap: 8px; }
+.scan-input {
+  flex: 1; min-width: 0; padding: 10px 13px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  font-size: 15px; font-family: inherit;
+  color: var(--ink); background: var(--surface2);
+  outline: none; transition: border-color .15s;
+}
+.scan-input:focus { border-color: var(--st); }
+.scan-input::placeholder { color: var(--ink3); }
+.btn-add {
+  padding: 10px 16px; background: var(--st); color: #fff;
+  border: none; border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; white-space: nowrap;
+  transition: opacity .15s; -webkit-tap-highlight-color: transparent;
+}
+.btn-add:active { opacity: .8; }
 
-  /* RIGHT PANEL */
-  .stat-big { text-align: center; padding: 8px 0 4px; }
-  .stat-big .num { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
-  .stat-big .lbl { font-size: 11px; color: var(--ink2); margin-top: 3px; }
-  .stat-row {
-    display: flex; justify-content: space-between;
-    padding: 6px 0; border-top: 1px solid var(--bg); font-size: 12px;
-  }
-  .stat-row .sv { font-weight: 700; }
+/* ── TABLE ── */
+.tbl-wrap {
+  overflow-x: auto; border-radius: var(--r);
+  border: 1px solid var(--border);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  background: var(--surface2); color: var(--ink2);
+  padding: 9px 12px; text-align: left;
+  font-weight: 700; font-size: 10px; letter-spacing: .7px;
+  text-transform: uppercase; white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+thead th.r { text-align: right; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 9px 12px; vertical-align: middle; }
+tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.code-cell { font-weight: 700; color: var(--st); font-size: 13px; }
+.row-num { color: var(--ink3); font-size: 11px; }
+.del-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--ink3); padding: 4px 6px; border-radius: 6px;
+  line-height: 1; transition: background .1s, color .1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.del-btn:hover { background: var(--red-dim); color: var(--red); }
+.qty-inp {
+  width: 56px; padding: 4px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font-size: 13px; text-align: right; font-weight: 700;
+  font-family: inherit; background: var(--surface2); color: var(--ink);
+  transition: border-color .15s;
+}
+.qty-inp:focus { outline: none; border-color: var(--st); }
+.empty-row td {
+  text-align: center; padding: 40px 16px;
+  color: var(--ink3); font-size: 13px;
+}
 
-  .btn-export {
-    width: 100%; padding: 13px; background: var(--ok); color: #fff;
-    border: none; border-radius: var(--r);
-    font-size: 14px; font-weight: 700; font-family: inherit;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    -webkit-tap-highlight-color: transparent; transition: opacity .15s;
-  }
-  .btn-export:active { opacity: .82; }
-  .btn-export:disabled { background: #9CA3AF; cursor: not-allowed; }
+/* ── STAT CARD ── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.stat-box {
+  background: var(--surface2); border-radius: var(--r-sm);
+  padding: 10px 12px; border: 1px solid var(--border);
+}
+.stat-box .sv { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1; }
+.stat-box .sl { font-size: 10px; color: var(--ink2); margin-top: 3px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
 
-  .btn-share {
-    width: 100%; padding: 11px; margin-top: 8px;
-    background: #25D366; color: #fff;
-    border: none; border-radius: var(--r);
-    font-size: 13px; font-weight: 700; font-family: inherit;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    -webkit-tap-highlight-color: transparent; transition: opacity .15s;
-  }
-  .btn-share:active  { opacity: .82; }
-  .btn-share:disabled { background: #9CA3AF; cursor: not-allowed; }
 
-  .btn-reset {
-    width: 100%; padding: 10px; background: none;
-    border: 1px solid var(--border); border-radius: var(--r);
-    font-size: 13px; font-weight: 600; font-family: inherit;
-    color: var(--ink2); cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-reset:hover { background: var(--bg); }
+/* ── BUTTONS ── */
+.btn-export {
+  width: 100%; padding: 12px; background: var(--ok); color: #fff;
+  border: none; border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: opacity .15s; -webkit-tap-highlight-color: transparent;
+}
+.btn-export:active { opacity: .8; }
+.btn-export:disabled { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); cursor: not-allowed; }
 
-  .fmt-note {
-    font-size: 11px; color: var(--ink2); line-height: 1.5;
-    padding: 8px 10px; background: var(--bg); border-radius: 6px;
-  }
-  .fmt-note code {
-    font-family: monospace; background: var(--border);
-    padding: 1px 4px; border-radius: 3px; font-size: 11px;
-  }
+.btn-share {
+  width: 100%; padding: 11px; margin-top: 8px;
+  background: #128C7E; color: #fff;
+  border: none; border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: opacity .15s; -webkit-tap-highlight-color: transparent;
+}
+.btn-share:active  { opacity: .8; }
+.btn-share:disabled { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); cursor: not-allowed; }
 
-  /* MODAL */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(12,22,36,.65); z-index: 500;
-    align-items: center; justify-content: center;
-    padding: 20px; backdrop-filter: blur(4px);
-  }
-  .modal-overlay.open { display: flex; animation: mfade .15s ease; }
-  @keyframes mfade { from{opacity:0} to{opacity:1} }
-  .modal-box {
-    background: var(--surface); border-radius: 16px;
-    padding: 24px 20px 20px; width: 100%; max-width: 340px;
-    box-shadow: 0 12px 40px rgba(0,0,0,.28);
-    animation: mslide .18s ease;
-  }
-  @keyframes mslide { from{transform:translateY(14px);opacity:0} to{transform:translateY(0);opacity:1} }
-  .modal-tag {
-    font-size: 10px; font-weight: 700; letter-spacing: .7px;
-    text-transform: uppercase; color: var(--ink2); margin-bottom: 6px;
-  }
-  .modal-code {
-    font-size: 20px; font-weight: 800; color: var(--accent);
-    margin-bottom: 18px; word-break: break-all; line-height: 1.2;
-  }
-  .modal-lbl { font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 8px; display: block; }
-  .modal-qty {
-    width: 100%; padding: 14px;
-    border: 2px solid var(--border); border-radius: 10px;
-    font-size: 32px; font-weight: 800; text-align: center;
-    font-family: inherit; color: var(--ink); outline: none;
-    transition: border-color .15s; background: var(--bg);
-  }
-  .modal-qty:focus { border-color: var(--accent); background: var(--surface); }
-  .modal-qty.err   { border-color: var(--red); animation: shake .3s ease; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
-  .modal-cancel {
-    flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
-    background: var(--surface); font-size: 13px; font-weight: 700;
-    font-family: inherit; color: var(--ink2); cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .modal-cancel:active { background: var(--bg); }
-  .modal-ok {
-    flex: 2; padding: 12px; border: none; border-radius: 10px;
-    background: var(--accent); color: #fff;
-    font-size: 14px; font-weight: 700; font-family: inherit;
-    cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s;
-  }
-  .modal-ok:active { opacity: .82; }
-  .modal-hint { font-size: 11px; color: var(--ink2); text-align: center; margin-top: 10px; }
+.btn-reset {
+  width: 100%; padding: 10px; background: none;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 600; font-family: inherit;
+  color: var(--ink2); cursor: pointer;
+  transition: background .1s, color .1s, border-color .1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-reset:hover { background: var(--red-dim); border-color: var(--red); color: var(--red); }
 
-  /* LOADING SPINNER */
-  .spinner {
-    display: inline-block; width: 16px; height: 16px;
-    border: 2px solid rgba(255,255,255,.3);
-    border-top-color: #fff; border-radius: 50%;
-    animation: spin .7s linear infinite; vertical-align: middle;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
+.fmt-note {
+  font-size: 11px; color: var(--ink2); line-height: 1.6;
+  padding: 8px 10px; background: var(--surface2);
+  border-radius: var(--r-sm); border: 1px solid var(--border);
+  margin-top: 8px;
+}
+.fmt-note code {
+  font-family: "Consolas","Courier New",monospace;
+  background: var(--border); padding: 1px 5px;
+  border-radius: 4px; font-size: 11px; color: var(--ink);
+}
 
-  /* TOAST */
-  #toast {
-    position: fixed; bottom: 20px; left: 50%;
-    transform: translateX(-50%) translateY(60px);
-    background: var(--ink); color: #fff;
-    padding: 9px 20px; border-radius: 30px;
-    font-size: 13px; font-weight: 600; z-index: 999;
-    transition: transform .22s ease; pointer-events: none;
-    white-space: nowrap; max-width: 90vw; text-align: center;
-  }
-  #toast.show { transform: translateX(-50%) translateY(0); }
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(5,10,18,.75); z-index: 500;
+  align-items: flex-end; justify-content: center;
+  padding: 0; backdrop-filter: blur(6px);
+}
+.modal-overlay.open { display: flex; animation: mfade .15s ease; }
+@keyframes mfade { from{opacity:0} to{opacity:1} }
+.modal-box {
+  background: var(--surface); border-radius: 20px 20px 0 0;
+  padding: 20px 20px 32px; width: 100%; max-width: 480px;
+  box-shadow: 0 -8px 40px rgba(0,0,0,.4);
+  animation: mslide .2s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes mslide { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle {
+  width: 36px; height: 4px; background: var(--border);
+  border-radius: 2px; margin: 0 auto 18px;
+}
+.modal-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.modal-mode-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.modal-mode-icon.st { background: var(--st-dim); color: var(--st); }
+.modal-mode-icon.pk { background: var(--pk-dim); color: var(--pk); }
+.modal-meta { flex: 1; min-width: 0; }
+.modal-tag { font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--ink2); }
+.modal-code { font-size: 18px; font-weight: 800; color: var(--ink); word-break: break-all; line-height: 1.2; margin-top: 2px; }
+.modal-existing {
+  font-size: 12px; color: var(--warn);
+  background: var(--warn-dim); border-radius: var(--r-sm);
+  padding: 8px 12px; margin-bottom: 14px; display: none;
+  border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent);
+}
+.modal-existing.show { display: block; }
+.modal-lbl { font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 8px; display: block; }
+.modal-qty {
+  width: 100%; padding: 16px;
+  border: 2px solid var(--border); border-radius: var(--r-sm);
+  font-size: 36px; font-weight: 800; text-align: center;
+  font-family: inherit; color: var(--ink); outline: none;
+  background: var(--surface2); transition: border-color .15s;
+}
+.modal-qty:focus { border-color: var(--st); }
+.modal-qty.err   { border-color: var(--red); animation: shake .3s ease; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+.modal-cancel {
+  flex: 1; padding: 13px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface2); font-size: 13px; font-weight: 700;
+  font-family: inherit; color: var(--ink2); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.modal-cancel:active { opacity: .8; }
+.modal-ok {
+  flex: 2; padding: 13px; border: none; border-radius: var(--r-sm);
+  background: var(--st); color: #fff;
+  font-size: 14px; font-weight: 700; font-family: inherit;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s;
+}
+.modal-ok:active { opacity: .8; }
+.modal-hint { font-size: 11px; color: var(--ink3); text-align: center; margin-top: 10px; }
 
-  /* RESPONSIVE */
-  @media (max-width: 560px) {
-    .layout { flex-direction: column; padding: 10px; }
-    .col-right { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; }
-    .col-right .card { flex: 1; min-width: 140px; }
-  }
+/* ── SPINNER ── */
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.25);
+  border-top-color: currentColor; border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 10px 20px; border-radius: 30px;
+  font-size: 13px; font-weight: 600; z-index: 999;
+  transition: transform .22s cubic-bezier(.22,.68,0,1.2); pointer-events: none;
+  white-space: nowrap; max-width: 90vw; text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  .layout { grid-template-columns: 1fr; padding: 10px; }
+  .col-right { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .col-right .card { flex: 1; min-width: 150px; }
+  .modal-box { border-radius: 20px 20px 0 0; }
+}
+
+/* ── FOCUS VISIBLE ── */
+:focus-visible { outline: 2px solid var(--st); outline-offset: 2px; }
+
+/* ── REDUCED MOTION ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 </style>
 </head>
 <body>
 
-<div id="hdr-badge" style="display:none">0 item</div>
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+      <rect width="26" height="26" rx="7" fill="#3B82F6"/>
+      <rect x="4" y="5" width="3" height="16" rx="1.2" fill="#fff"/>
+      <rect x="9"  y="5" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
+      <rect x="13" y="5" width="4" height="16" rx="1.2" fill="#fff"/>
+      <rect x="19" y="5" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
+    </svg>
+    <span>SpareScan</span>
+  </div>
+  <div class="tabs">
+    <button class="tab st active" id="tab-st" onclick="switchMode('stocktake')">
+      <span class="tab-dot"></span>Stocktake
+    </button>
+    <button class="tab pk" id="tab-pk" onclick="switchMode('pengambilan')">
+      <span class="tab-dot"></span>Pengambilan
+    </button>
+  </div>
+  <div class="topbar-right">
+    <div class="badge-count" id="badge-count">0 item</div>
+  </div>
+</div>
+
+<!-- MODE PILL -->
+<div class="mode-pill st" id="mode-pill">
+  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.8">
+    <rect x=".8" y=".8" width="11.4" height="11.4" rx="2"/>
+    <path d="M3.5 6.5h6M3.5 4h6M3.5 9h4" stroke-linecap="round"/>
+  </svg>
+  <span id="pill-text">STOCKTAKE — Pendataan &amp; Hitung Stok Fisik</span>
+</div>
 
 <div class="layout">
 
   <!-- KIRI -->
   <div class="col-left">
 
-    <!-- Notice banners -->
     <div class="notice warn" id="notice-file">
       <strong>Buka lewat file:/// — kamera tidak aktif</strong>
-      Upload ke GitHub Pages atau buka lewat localhost agar kamera berfungsi.
-      Sementara gunakan input manual atau scanner USB di bawah.
+      Upload ke GitHub Pages atau buka lewat localhost agar kamera berfungsi. Gunakan input manual atau scanner USB.
     </div>
     <div class="notice warn" id="notice-nolib">
       <strong>Library scan belum dimuat</strong>
-      Pastikan HP/PC terhubung internet saat pertama kali membuka halaman ini.
+      Pastikan terhubung internet saat pertama kali membuka halaman ini.
     </div>
     <div class="notice info" id="notice-ready" style="display:none">
-      Library scan siap. Tekan "Aktifkan Kamera" untuk mulai scan barcode.
+      Library siap. Tekan "Aktifkan Kamera" untuk mulai scan barcode.
     </div>
 
     <div class="card">
@@ -346,15 +498,23 @@
     </div>
 
     <div class="flash" id="flash">
-      <div class="fc" id="flash-code"></div>
-      <div class="fq" id="flash-qty"></div>
+      <div class="flash-icon" id="flash-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 9l4.5 4.5L15 5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="flash-body">
+        <div class="flash-tag" id="flash-tag"></div>
+        <div class="flash-code" id="flash-code"></div>
+        <div class="flash-qty"  id="flash-qty"></div>
+      </div>
     </div>
 
     <div class="card">
       <div class="card-lbl">Input Manual / Scanner USB</div>
       <div class="input-row">
         <input class="scan-input" id="scan-input" type="text"
-               placeholder=""
+               placeholder="Ketik atau scan barcode, lalu Enter"
                autocomplete="off" autocorrect="off" spellcheck="false">
         <button class="btn-add" id="btn-add">Tambah</button>
       </div>
@@ -364,10 +524,10 @@
       <table>
         <thead>
           <tr>
-            <th>#</th>
+            <th style="width:36px">#</th>
             <th>Barcode / Item Code</th>
-            <th class="r">Qty</th>
-            <th class="r">Hapus</th>
+            <th class="r" style="width:80px">Qty</th>
+            <th class="r" style="width:48px"></th>
           </tr>
         </thead>
         <tbody id="tbl-body">
@@ -385,45 +545,43 @@
 
     <div class="card">
       <div class="card-lbl">Ringkasan</div>
-      <div class="stat-big">
-        <div class="num" id="st-item">0</div>
-        <div class="lbl">Item Unik</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="sv" id="st-item">0</div>
+          <div class="sl">Item Unik</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="st-total">0</div>
+          <div class="sl">Total Qty</div>
+        </div>
       </div>
-      <div class="stat-row"><span>Total Qty</span><span class="sv" id="st-total">0</span></div>
-      <div class="stat-row">
-        <span>Terbanyak</span>
-        <span class="sv" id="st-max" style="font-size:11px;text-align:right;max-width:110px;word-break:break-all">—</span>
-      </div>
+
     </div>
 
     <div class="card">
       <div class="card-lbl">Export &amp; Bagikan</div>
       <button class="btn-export" id="btn-export" disabled>
-        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M7.5 2v7M5 6.5l2.5 2.5 2.5-2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M2 11v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7 1.5v7M4.5 6l2.5 2.5L9.5 6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M1.5 10.5v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
         </svg>
-        Export .TXT
+        Export .txt
       </button>
       <button class="btn-share" id="btn-share" disabled>
-        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11.5" cy="3" r="1.8"/>
-          <circle cx="3.5"  cy="7.5" r="1.8"/>
-          <circle cx="11.5" cy="12" r="1.8"/>
-          <path d="M5.2 8.4l4.2 2.8M9.4 3.8L5.2 6.6" stroke-linecap="round"/>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="10.5" cy="2.5" r="1.6"/>
+          <circle cx="3.5"  cy="7"   r="1.6"/>
+          <circle cx="10.5" cy="11.5" r="1.6"/>
+          <path d="M5 7.9l4 2.8M9 3.3L5 6.1" stroke-linecap="round"/>
         </svg>
         Bagikan via WhatsApp
       </button>
-      <div class="fmt-note" style="margin-top:8px">
-        Format:<br>
-        <code>BARCODE&nbsp;&nbsp;QTY</code><br>
-        Dipisah TAB, 1 baris/item.
-      </div>
+
     </div>
 
     <div class="card">
       <div class="card-lbl">Data</div>
-      <button class="btn-reset" id="btn-reset">Hapus Semua</button>
+      <button class="btn-reset" id="btn-reset">Hapus Semua Data</button>
     </div>
 
   </div>
@@ -431,453 +589,447 @@
 
 <!-- MODAL QTY -->
 <div class="modal-overlay" id="modal-overlay">
-  <div class="modal-box">
-    <div class="modal-tag">Barcode Terdeteksi</div>
-    <div class="modal-code" id="modal-code"></div>
-    <label class="modal-lbl" for="modal-qty">Masukkan Quantity Aktual</label>
-    <input class="modal-qty" id="modal-qty"
-           type="number" min="1" inputmode="numeric" placeholder="0">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-code">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-mode-icon st" id="modal-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1.5" y="1.5" width="15" height="15" rx="2.5"/>
+          <path d="M5 9h8M5 6h8M5 12h5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="modal-meta">
+        <div class="modal-tag" id="modal-tag">Barcode Terdeteksi</div>
+        <div class="modal-code" id="modal-code"></div>
+      </div>
+    </div>
+    <div class="modal-existing" id="modal-existing"></div>
+    <label class="modal-lbl" for="modal-qty">Quantity Aktual</label>
+    <input class="modal-qty" id="modal-qty" type="number" min="0" inputmode="numeric" placeholder="0">
     <div class="modal-actions">
       <button class="modal-cancel" id="modal-cancel">Batal</button>
-      <button class="modal-ok"     id="modal-ok">OK — Simpan</button>
+      <button class="modal-ok"     id="modal-ok">Simpan</button>
     </div>
     <div class="modal-hint">Enter = simpan &nbsp;·&nbsp; Esc = batal</div>
   </div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<!-- Load html5-qrcode dari CDN — bekerja di GitHub Pages / localhost / HP -->
+<!-- CDN loader -->
 <script>
 (function(){
-  // Cek apakah buka dari file:///
-  var isFile = location.protocol === 'file:';
-  if (isFile) {
+  if (location.protocol === 'file:') {
     document.getElementById('notice-file').classList.add('show');
     document.getElementById('notice-nolib').style.display = 'none';
-    onLibFail('file://');
-    return;
+    onLibFail('file'); return;
   }
-
-  // Sembunyikan notice-nolib dulu, tampilkan setelah timeout jika gagal
-  var failTimer = setTimeout(function(){
+  var t = setTimeout(function(){
     document.getElementById('notice-nolib').classList.add('show');
     onLibFail('timeout');
   }, 8000);
-
-  // Load html5-qrcode dari CDN
-  var s = document.createElement('script');
-  s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-  s.onload = function(){
-    clearTimeout(failTimer);
+  function load(src, ok, fail) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = fail;
+    document.head.appendChild(s);
+  }
+  function ready() {
+    clearTimeout(t);
     document.getElementById('notice-nolib').style.display = 'none';
     document.getElementById('notice-file').style.display  = 'none';
     document.getElementById('notice-ready').classList.add('show');
     onLibReady();
-  };
-  s.onerror = function(){
-    clearTimeout(failTimer);
-    // Coba CDN alternatif
-    var s2 = document.createElement('script');
-    s2.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    s2.onload = function(){
-      clearTimeout(failTimer);
-      document.getElementById('notice-nolib').style.display = 'none';
-      document.getElementById('notice-file').style.display  = 'none';
-      document.getElementById('notice-ready').classList.add('show');
-      onLibReady();
-    };
-    s2.onerror = function(){
-      clearTimeout(failTimer);
-      document.getElementById('notice-nolib').classList.add('show');
-      onLibFail('cdn-error');
-    };
-    document.head.appendChild(s2);
-  };
-  document.head.appendChild(s);
+  }
+  load(
+    'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+    ready,
+    function(){ load('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js', ready, function(){ clearTimeout(t); document.getElementById('notice-nolib').classList.add('show'); onLibFail('cdn'); }); }
+  );
 })();
 </script>
 
 <script>
-// ═══════════════════════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════════════════════
-var scanData    = new Map();
-var scanner     = null;
-var camOn       = false;
-var pendingCode = '';
-var lastCode    = '';
-var lastTime    = 0;
-var libReady    = false;
+// ── STATE ──────────────────────────────────────────────────────
+const state = {
+  mode:    'stocktake',
+  data:    { stocktake: new Map(), pengambilan: new Map() },
+  scanner: null,
+  camOn:   false,
+  pending: '',
+  lastCode:'',
+  lastTime: 0,
+  libReady: false
+};
 
-// ═══════════════════════════════════════════════════════════════
-//  LIBRARY CALLBACKS
-// ═══════════════════════════════════════════════════════════════
+// ── AUDIO ──────────────────────────────────────────────────────
+let _ctx = null;
+function beep(isUpdate) {
+  navigator.vibrate?.(isUpdate ? [40, 30, 40] : [60]);
+  try {
+    if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = _ctx.createOscillator(), g = _ctx.createGain();
+    o.connect(g); g.connect(_ctx.destination);
+    o.type = 'sine';
+    const t = _ctx.currentTime;
+    if (isUpdate) {
+      o.frequency.setValueAtTime(880, t);
+      o.frequency.setValueAtTime(1046, t + .07);
+    } else {
+      o.frequency.setValueAtTime(1046, t);
+      o.frequency.setValueAtTime(1318, t + .08);
+    }
+    g.gain.setValueAtTime(.3, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + .2);
+    o.start(t); o.stop(t + .2);
+  } catch(e) {}
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+let _toastTimer = null;
+function toast(msg, dur = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── MODE SWITCH ────────────────────────────────────────────────
+function switchMode(mode) {
+  state.mode = mode;
+  const isST = mode === 'stocktake';
+  document.getElementById('tab-st').className = 'tab st' + (isST ? ' active' : '');
+  document.getElementById('tab-pk').className = 'tab pk' + (!isST ? ' active' : '');
+  const pill = document.getElementById('mode-pill');
+  pill.className = 'mode-pill ' + (isST ? 'st' : 'pk');
+  document.getElementById('pill-text').innerHTML = isST
+    ? 'STOCKTAKE — Pendataan &amp; Hitung Stok Fisik'
+    : 'PENGAMBILAN — Pencatatan Barang Keluar';
+  render();
+}
+
+// ── LIB CALLBACKS ──────────────────────────────────────────────
 function onLibReady() {
-  libReady = true;
-  var btn = document.getElementById('btn-cam');
+  state.libReady = true;
+  const btn = document.getElementById('btn-cam');
   btn.disabled = false;
-  btn.classList.remove('on');
   document.getElementById('cam-spinner').style.display = 'none';
   document.getElementById('cam-btn-text').textContent  = 'Aktifkan Kamera';
 }
-
-function onLibFail(reason) {
-  libReady = false;
-  var btn = document.getElementById('btn-cam');
+function onLibFail() {
+  const btn = document.getElementById('btn-cam');
   btn.disabled = true;
   document.getElementById('cam-spinner').style.display = 'none';
-  document.getElementById('cam-btn-text').textContent  =
-    reason === 'file://' ? 'Kamera tidak tersedia (file:///)' : 'Kamera tidak tersedia';
+  document.getElementById('cam-btn-text').textContent  = 'Kamera tidak tersedia';
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  TOAST
-// ═══════════════════════════════════════════════════════════════
-function toast(msg, dur) {
-  dur = dur || 2200;
-  var el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(el._t);
-  el._t = setTimeout(function(){ el.classList.remove('show'); }, dur);
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  MODAL
-// ═══════════════════════════════════════════════════════════════
+// ── MODAL ──────────────────────────────────────────────────────
 function openModal(code) {
-  pendingCode = code;
+  state.pending = code;
+  const isST     = state.mode === 'stocktake';
+  const existing = state.data[state.mode].get(code);
+  const icon     = document.getElementById('modal-icon');
+  icon.className = 'modal-mode-icon ' + (isST ? 'st' : 'pk');
+  document.getElementById('modal-tag').textContent  = isST ? 'Stocktake' : 'Pengambilan';
   document.getElementById('modal-code').textContent = code;
-  var inp = document.getElementById('modal-qty');
-  var existing = scanData.get(code);
-  inp.value = existing ? existing : '';
+  const existEl = document.getElementById('modal-existing');
+  if (existing !== undefined) {
+    existEl.textContent = 'Sudah ada — qty sebelumnya: ' + existing + '. Nilai baru akan menimpa.';
+    existEl.classList.add('show');
+  } else {
+    existEl.classList.remove('show');
+  }
+  const inp = document.getElementById('modal-qty');
+  inp.value = existing !== undefined ? existing : '';
   inp.classList.remove('err');
   document.getElementById('modal-overlay').classList.add('open');
-  setTimeout(function(){ inp.focus(); if (existing) inp.select(); }, 80);
+  setTimeout(() => { inp.focus(); if (existing !== undefined) inp.select(); }, 80);
 }
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  pendingCode = '';
-  lastCode = ''; lastTime = 0;
+  state.pending = state.lastCode = '';
+  state.lastTime = 0;
 }
 
 function confirmModal() {
-  var inp = document.getElementById('modal-qty');
-  var v   = parseInt(inp.value);
+  const inp = document.getElementById('modal-qty');
+  const v   = parseInt(inp.value);
   if (isNaN(v) || v < 0) {
     inp.classList.add('err');
-    setTimeout(function(){ inp.classList.remove('err'); }, 600);
-    inp.focus();
-    toast('Masukkan angka qty yang valid (min 0)');
-    return;
+    setTimeout(() => inp.classList.remove('err'), 600);
+    inp.focus(); toast('Masukkan angka qty yang valid'); return;
   }
-  var code = pendingCode;
+  const code = state.pending;
+  const isUpd = state.data[state.mode].has(code);
   closeModal();
-  saveItem(code, v);
+  saveItem(code, v, isUpd);
 }
 
 document.getElementById('modal-ok').addEventListener('click', confirmModal);
 document.getElementById('modal-cancel').addEventListener('click', closeModal);
-document.getElementById('modal-qty').addEventListener('keydown', function(e){
+document.getElementById('modal-qty').addEventListener('keydown', e => {
   if (e.key === 'Enter')  { e.preventDefault(); confirmModal(); }
   if (e.key === 'Escape') { closeModal(); }
 });
-document.getElementById('modal-overlay').addEventListener('click', function(e){
-  if (e.target === this) closeModal();
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
 });
 
-// ═══════════════════════════════════════════════════════════════
-//  BEEP — Web Audio API (offline, no file needed)
-// ═══════════════════════════════════════════════════════════════
-var audioCtx = null;
-function beep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    var osc  = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.type      = 'sine';
-    osc.frequency.setValueAtTime(1046, audioCtx.currentTime);        // C6
-    osc.frequency.setValueAtTime(1318, audioCtx.currentTime + 0.08); // E6
-    gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-    osc.start(audioCtx.currentTime);
-    osc.stop(audioCtx.currentTime + 0.22);
-  } catch(e) {}
+// ── SAVE ───────────────────────────────────────────────────────
+function saveItem(code, qty, isUpd) {
+  state.data[state.mode].set(code, qty);
+  beep(isUpd);
+  showFlash(code, qty, isUpd);
+  render();
+  toast((isUpd ? 'Diperbarui' : 'Tersimpan') + ': ' + code + '  ×' + qty);
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  SAVE
-// ═══════════════════════════════════════════════════════════════
-function saveItem(code, qty) {
-  scanData.set(code, qty);
-  beep();
-  showFlash(code, qty);
-  renderTable();
-  renderStats();
-  toast('Tersimpan: ' + code + '  ×' + qty);
-}
-
-function showFlash(code, qty) {
-  var el = document.getElementById('flash');
+function showFlash(code, qty, isUpd) {
+  const el = document.getElementById('flash');
+  el.className = 'flash ' + (isUpd ? 'is-upd' : 'is-new');
+  document.getElementById('flash-tag').textContent  = isUpd ? 'DIPERBARUI — data lama ditimpa' : 'BARU DITAMBAHKAN';
   document.getElementById('flash-code').textContent = code;
   document.getElementById('flash-qty').textContent  = 'Qty disimpan: ' + qty;
-  el.classList.remove('show');
-  void el.offsetWidth;
-  el.classList.add('show');
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  CAMERA
-// ═══════════════════════════════════════════════════════════════
-var btnCam = document.getElementById('btn-cam');
-btnCam.addEventListener('click', function(){
-  if (!libReady) return;
-  if (camOn) stopCam(); else startCam();
+// ── CAMERA ─────────────────────────────────────────────────────
+document.getElementById('btn-cam').addEventListener('click', () => {
+  if (!state.libReady) return;
+  state.camOn ? stopCam() : startCam();
 });
 
-function onScanSuccess(decodedText) {
-  var code = decodedText.trim();
-  if (!code) return;
-  var now = Date.now();
-  if (code === lastCode && now - lastTime < 2500) return;
-  lastCode = code; lastTime = now;
-  if (navigator.vibrate) navigator.vibrate(60);
-  beep();
+function onScanSuccess(text) {
+  const code = text.trim(); if (!code) return;
+  const now = Date.now();
+  if (code === state.lastCode && now - state.lastTime < 2500) return;
+  state.lastCode = code; state.lastTime = now;
   openModal(code);
 }
 
 function startCam() {
-  if (!libReady || typeof Html5Qrcode === 'undefined') {
-    toast('Library belum siap', 3000); return;
-  }
-  scanner = new Html5Qrcode('reader');
-  var config = {
+  if (typeof Html5Qrcode === 'undefined') { toast('Library belum siap', 3000); return; }
+  state.scanner = new Html5Qrcode('reader');
+  const cfg = {
     fps: 10,
-    qrbox: function(w, h) {
-      var s = Math.min(w, h) * 0.65;
-      return { width: s, height: Math.round(s * 0.5) };
-    },
+    qrbox: (w, h) => { const s = Math.min(w, h) * .65; return { width: s, height: Math.round(s * .5) }; },
     formatsToSupport: [
-      Html5QrcodeSupportedFormats.CODE_128,
-      Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.QR_CODE,
-      Html5QrcodeSupportedFormats.UPC_A,
-      Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.EAN_13,   Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.QR_CODE,  Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,    Html5QrcodeSupportedFormats.ITF,
       Html5QrcodeSupportedFormats.CODABAR
     ],
-    rememberLastUsedCamera: true,
-    aspectRatio: 1.5
+    rememberLastUsedCamera: true, aspectRatio: 1.5
   };
-  scanner.start(
-    { facingMode: 'environment' },
-    config,
-    onScanSuccess,
-    function(){}
-  ).then(function(){
-    camOn = true;
+  state.scanner.start({ facingMode: 'environment' }, cfg, onScanSuccess, () => {})
+  .then(() => {
+    state.camOn = true;
     document.getElementById('cam-btn-text').textContent = 'Matikan Kamera';
-    btnCam.classList.add('on');
+    document.getElementById('btn-cam').classList.add('on');
     document.getElementById('notice-ready').style.display = 'none';
     toast('Kamera aktif — arahkan barcode ke kotak');
-  }).catch(function(err){
-    toast('Kamera gagal: ' + err, 4000);
-    scanner = null;
-  });
+  }).catch(err => { toast('Kamera gagal: ' + err, 4000); state.scanner = null; });
 }
 
 function stopCam() {
-  if (scanner) {
-    scanner.stop().then(function(){
-      scanner.clear();
-      scanner = null; camOn = false;
-      document.getElementById('cam-btn-text').textContent = 'Aktifkan Kamera';
-      btnCam.classList.remove('on');
-    }).catch(function(){});
-  }
+  state.scanner?.stop().then(() => {
+    state.scanner.clear(); state.scanner = null; state.camOn = false;
+    document.getElementById('cam-btn-text').textContent = 'Aktifkan Kamera';
+    document.getElementById('btn-cam').classList.remove('on');
+  }).catch(() => {});
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  MANUAL INPUT
-// ═══════════════════════════════════════════════════════════════
-document.getElementById('scan-input').addEventListener('keydown', function(e){
+// ── MANUAL INPUT ───────────────────────────────────────────────
+document.getElementById('scan-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); doManual(); }
 });
 document.getElementById('btn-add').addEventListener('click', doManual);
-
 function doManual() {
-  var inp = document.getElementById('scan-input');
-  var v   = inp.value.trim();
-  if (!v) return;
-  inp.value = '';
-  openModal(v);
+  const inp = document.getElementById('scan-input');
+  const v   = inp.value.trim(); if (!v) return;
+  inp.value = ''; openModal(v);
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  TABLE
-// ═══════════════════════════════════════════════════════════════
+// ── RENDER ─────────────────────────────────────────────────────
 function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function render() {
+  renderTable();
+  renderStats();
 }
 
 function renderTable() {
-  var tbody = document.getElementById('tbl-body');
-  document.getElementById('hdr-badge').textContent = scanData.size + ' item';
+  const data  = state.data[state.mode];
+  const tbody = document.getElementById('tbl-body');
+  document.getElementById('badge-count').textContent = data.size + ' item';
   syncButtons();
-  if (scanData.size === 0) {
+  if (!data.size) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td></tr>';
     return;
   }
-  var rows = ''; var i = 1;
-  scanData.forEach(function(qty, code){
-    rows += '<tr>' +
-      '<td style="color:var(--ink2);font-size:12px">' + i + '</td>' +
-      '<td class="code-cell">' + esc(code) + '</td>' +
-      '<td class="r"><input class="qty-inp" type="number" min="1" value="' + qty + '" data-code="' + esc(code) + '"></td>' +
-      '<td class="r"><button class="del-btn" data-code="' + esc(code) + '">✕</button></td>' +
-    '</tr>';
-    i++;
+  let rows = '', i = 1;
+  data.forEach((qty, code) => {
+    rows += `<tr>
+      <td class="row-num">${i++}</td>
+      <td class="code-cell">${esc(code)}</td>
+      <td class="r"><input class="qty-inp" type="number" min="1" value="${qty}" data-code="${esc(code)}"></td>
+      <td class="r"><button class="del-btn" data-code="${esc(code)}" aria-label="Hapus ${esc(code)}">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 2l9 9M11 2l-9 9" stroke-linecap="round"/>
+        </svg>
+      </button></td>
+    </tr>`;
   });
   tbody.innerHTML = rows;
-  tbody.querySelectorAll('.qty-inp').forEach(function(inp){
-    inp.addEventListener('change', function(){
-      var v = parseInt(inp.value);
-      if (isNaN(v) || v < 1) { inp.value = scanData.get(inp.dataset.code) || 1; return; }
-      scanData.set(inp.dataset.code, v);
+  tbody.querySelectorAll('.qty-inp').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const v = parseInt(inp.value);
+      if (isNaN(v) || v < 1) { inp.value = state.data[state.mode].get(inp.dataset.code) || 1; return; }
+      state.data[state.mode].set(inp.dataset.code, v);
       renderStats();
     });
   });
-  tbody.querySelectorAll('.del-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var code = btn.dataset.code;
-      scanData.delete(code);
-      renderTable(); renderStats();
-      toast('Dihapus: ' + code);
+  tbody.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.code;
+      state.data[state.mode].delete(code);
+      render(); toast('Dihapus: ' + code);
     });
   });
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  STATS
-// ═══════════════════════════════════════════════════════════════
 function renderStats() {
-  var total = 0, maxQty = 0, maxCode = '—';
-  scanData.forEach(function(qty, code){
-    total += qty;
-    if (qty > maxQty) { maxQty = qty; maxCode = code; }
-  });
-  document.getElementById('st-item').textContent  = scanData.size;
+  const data = state.data[state.mode];
+  let total = 0;
+  data.forEach(qty => { total += qty; });
+  document.getElementById('st-item').textContent  = data.size;
   document.getElementById('st-total').textContent = total;
-  document.getElementById('st-max').textContent   = scanData.size ? maxCode + ' ×' + maxQty : '—';
+
   syncButtons();
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  BUILD TEXT CONTENT
-// ═══════════════════════════════════════════════════════════════
-function buildTextContent() {
-  var now   = new Date();
-  var pad   = function(n){ return String(n).padStart(2,'0'); };
-  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
-              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-  var lines = [
-    'SPAREPART SCAN RESULT',
-    'Tanggal   : ' + stamp,
-    'Total item: ' + scanData.size,
-    '',
-    'BARCODE          QTY',
-    '--------------------  ---'
-  ];
-  scanData.forEach(function(qty, code){ lines.push(code + '          ' + qty); });
-  return { text: lines.join('\n'), stamp: stamp, fname: 'scan_' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + '.txt' };
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  EXPORT TXT
-// ═══════════════════════════════════════════════════════════════
-document.getElementById('btn-export').addEventListener('click', function(){
-  if (scanData.size === 0) { toast('Belum ada data'); return; }
-  var d    = buildTextContent();
-  var blob = new Blob([d.text], { type: 'text/plain;charset=utf-8' });
-  var url  = URL.createObjectURL(blob);
-  var a    = document.createElement('a');
-  a.href = url; a.download = d.fname;
-  document.body.appendChild(a); a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  toast('File ' + d.fname + ' diunduh');
-});
-
-// ═══════════════════════════════════════════════════════════════
-//  SHARE — Web Share API → WhatsApp fallback
-// ═══════════════════════════════════════════════════════════════
-document.getElementById('btn-share').addEventListener('click', function(){
-  if (scanData.size === 0) { toast('Belum ada data'); return; }
-  var d = buildTextContent();
-
-  // Buat teks ringkas untuk WhatsApp
-  var now   = new Date();
-  var pad   = function(n){ return String(n).padStart(2,'0'); };
-  var stamp = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
-              ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-  var waLines = ['*SPAREPART SCAN RESULT*', 'Tanggal: ' + stamp, 'Total: ' + scanData.size + ' item', ''];
-  waLines.push('```');
-  waLines.push('BARCODE              QTY');
-  waLines.push('─────────────────────────');
-  scanData.forEach(function(qty, code){
-    var pad2 = code.length < 20 ? code + Array(21 - code.length).join(' ') : code.substring(0,20);
-    waLines.push(pad2 + qty);
-  });
-  waLines.push('```');
-  var waText = waLines.join('\n');
-
-  // Coba Web Share API dulu (HP modern)
-  if (navigator.share) {
-    navigator.share({
-      title: 'Sparepart Scan Result',
-      text:  waText
-    }).then(function(){
-      toast('Berhasil dibagikan');
-    }).catch(function(e){
-      if (e.name !== 'AbortError') fallbackWhatsApp(waText);
-    });
-  } else {
-    // Fallback: buka WhatsApp langsung
-    fallbackWhatsApp(waText);
-  }
-});
-
-function fallbackWhatsApp(text) {
-  var encoded = encodeURIComponent(text);
-  // wa.me tanpa nomor = pilih kontak sendiri
-  window.open('https://wa.me/?text=' + encoded, '_blank');
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  SYNC BUTTON STATES
-// ═══════════════════════════════════════════════════════════════
 function syncButtons() {
-  var empty = scanData.size === 0;
+  const empty = !state.data[state.mode].size;
   document.getElementById('btn-export').disabled = empty;
   document.getElementById('btn-share').disabled  = empty;
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  RESET
-// ═══════════════════════════════════════════════════════════════
-document.getElementById('btn-reset').addEventListener('click', function(){
-  if (scanData.size === 0) { toast('Tidak ada data'); return; }
-  if (!confirm('Hapus semua data scan?')) return;
-  scanData.clear();
-  renderTable(); renderStats();
+// ── BUILD CONTENT ──────────────────────────────────────────────
+function stamp() {
+  const n = new Date(), p = v => String(v).padStart(2,'0');
+  return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
+}
+function fname() {
+  const n = new Date(), p = v => String(v).padStart(2,'0');
+  const pfx = state.mode === 'stocktake' ? 'stocktake' : 'pengambilan';
+  return `${pfx}_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}.txt`;
+}
+
+function buildTXT() {
+  const data = state.data[state.mode];
+  const isST = state.mode === 'stocktake';
+  let total = 0; data.forEach(q => total += q);
+  const ts = stamp();
+  const SEP = '─'.repeat(40);
+  const lines = isST ? [
+    '╔══════════════════════════════════════╗',
+    '║       LAPORAN STOCKTAKE FISIK        ║',
+    '╚══════════════════════════════════════╝',
+    `Tanggal   : ${ts}`,
+    `Total SKU : ${data.size}`,
+    `Total Qty : ${total}`,
+    '', SEP,
+    'BARCODE                    QTY',
+    SEP
+  ] : [
+    '╔══════════════════════════════════════╗',
+    '║     LAPORAN PENGAMBILAN BARANG       ║',
+    '╚══════════════════════════════════════╝',
+    `Tanggal       : ${ts}`,
+    `Total Item    : ${data.size}`,
+    `Total Diambil : ${total}`,
+    '', SEP,
+    'BARCODE                    QTY DIAMBIL',
+    SEP
+  ];
+  data.forEach((qty, code) => {
+    const pad = code.length < 26 ? code + ' '.repeat(26 - code.length) : code.slice(0,26);
+    lines.push(pad + qty);
+  });
+  lines.push(SEP);
+  lines.push(isST ? `TOTAL QTY     : ${total}` : `TOTAL DIAMBIL : ${total}`);
+  return lines.join('\n');
+}
+
+function buildWA() {
+  const data = state.data[state.mode];
+  const isST = state.mode === 'stocktake';
+  let total = 0; data.forEach(q => total += q);
+  const ts = stamp();
+  const lines = isST ? [
+    '*LAPORAN STOCKTAKE FISIK*',
+    `Tanggal   : ${ts}`,
+    `Total SKU : ${data.size} item`,
+    `Total Qty : ${total}`, ''
+  ] : [
+    '*LAPORAN PENGAMBILAN BARANG*',
+    `Tanggal       : ${ts}`,
+    `Total Item    : ${data.size} item`,
+    `Total Diambil : ${total}`, ''
+  ];
+  lines.push('```');
+  lines.push(isST ? 'BARCODE                QTY' : 'BARCODE                QTY DIAMBIL');
+  lines.push('─'.repeat(32));
+  data.forEach((qty, code) => {
+    const pad = code.length < 22 ? code + ' '.repeat(22 - code.length) : code.slice(0,22);
+    lines.push(pad + qty);
+  });
+  lines.push('─'.repeat(32));
+  lines.push(isST ? `TOTAL QTY    : ${total}` : `TOTAL DIAMBIL: ${total}`);
+  lines.push('```');
+  return lines.join('\n');
+}
+
+// ── EXPORT ─────────────────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click', () => {
+  if (!state.data[state.mode].size) { toast('Belum ada data'); return; }
+  const txt  = buildTXT();
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), { href: url, download: fname() });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('File ' + fname() + ' diunduh');
+});
+
+// ── SHARE ──────────────────────────────────────────────────────
+document.getElementById('btn-share').addEventListener('click', () => {
+  if (!state.data[state.mode].size) { toast('Belum ada data'); return; }
+  const text  = buildWA();
+  const title = state.mode === 'stocktake' ? 'Laporan Stocktake' : 'Laporan Pengambilan';
+  if (navigator.share) {
+    navigator.share({ title, text })
+      .then(() => toast('Berhasil dibagikan'))
+      .catch(e => { if (e.name !== 'AbortError') openWA(text); });
+  } else { openWA(text); }
+});
+function openWA(text) {
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ── RESET ──────────────────────────────────────────────────────
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!state.data[state.mode].size) { toast('Tidak ada data'); return; }
+  const label = state.mode === 'stocktake' ? 'data Stocktake' : 'data Pengambilan';
+  if (!confirm('Hapus semua ' + label + '?')) return;
+  state.data[state.mode].clear();
+  render();
   document.getElementById('flash').classList.remove('show');
-  toast('Data dihapus');
+  toast('Semua data dihapus');
 });
 </script>
 </body>
