@@ -364,6 +364,8 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 /* ── Modal ── */
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(5,10,18,.75); z-index: 500; align-items: flex-end; justify-content: center; backdrop-filter: blur(6px); }
 .modal-overlay.open { display: flex; animation: mfade .15s ease; }
+/* Saat modal buka, body tidak ikut scroll */
+body.modal-open { overflow: hidden; position: fixed; width: 100%; }
 @keyframes mfade { from { opacity: 0 } to { opacity: 1 } }
 .modal-box { background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 20px 32px; width: 100%; max-width: 480px; box-shadow: 0 -8px 40px rgba(0,0,0,.4); animation: mslide .2s cubic-bezier(.22,.68,0,1.2); }
 @keyframes mslide { from { transform: translateY(100%) } to { transform: translateY(0) } }
@@ -825,12 +827,20 @@ function openModal(code) {
   const inp = document.getElementById('modal-qty');
   inp.value = existing !== undefined ? existing : '';
   inp.classList.remove('err');
+  // Simpan posisi scroll sekarang, lalu kunci body
+  state._scrollY = window.scrollY;
+  document.body.style.top = '-' + state._scrollY + 'px';
+  document.body.classList.add('modal-open');
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(()=>{ inp.focus(); if(existing!==undefined) inp.select(); }, 80);
 }
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
+  // Kembalikan scroll ke posisi semula
+  document.body.classList.remove('modal-open');
+  document.body.style.top = '';
+  window.scrollTo(0, state._scrollY || 0);
   state.pending = state.lastCode = ''; state.lastTime = 0;
 }
 
