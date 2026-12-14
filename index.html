@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Sparepart Scanner</title>
+<title>SpareScan</title>
 <style>
 :root {
   --bg:       #0F1923;
@@ -23,27 +23,19 @@
   --warn-dim: #451A03;
   --red:      #EF4444;
   --red-dim:  #450A0A;
-  --r:        12px;
+  --r:        14px;
   --r-sm:     8px;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg:       #EDF2FA;
-    --surface:  #FFFFFF;
-    --surface2: #F1F5FB;
-    --border:   #C6D6EA;
-    --ink:      #1B2B3C;
-    --ink2:     #546478;
-    --ink3:     #A0B4C8;
-    --st-dim:   #DBEAFE;
-    --pk-dim:   #EDE9FE;
-    --ok-dim:   #DCFCE7;
-    --warn-dim: #FEF3C7;
-    --red-dim:  #FEE2E2;
+    --bg:#EDF2FA; --surface:#FFFFFF; --surface2:#F1F5FB; --border:#C6D6EA;
+    --ink:#1B2B3C; --ink2:#546478; --ink3:#A0B4C8;
+    --st-dim:#DBEAFE; --pk-dim:#EDE9FE; --ok-dim:#DCFCE7;
+    --warn-dim:#FEF3C7; --red-dim:#FEE2E2;
   }
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { height: 100%; }
+html, body { height: 100%; }
 body {
   font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
   background: var(--bg); color: var(--ink);
@@ -52,161 +44,221 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── TOPBAR ── */
-.topbar {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 16px; height: 52px;
-  position: sticky; top: 0; z-index: 200;
+/* ════════════════════════════════
+   SELECT SCREEN
+════════════════════════════════ */
+#screen-select {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 32px 20px 40px;
   gap: 0;
 }
-.topbar-logo {
-  display: flex; align-items: center; gap: 9px;
-  margin-right: 20px; flex-shrink: 0;
+#screen-select.hidden { display: none; }
+
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 40px;
 }
-.topbar-logo svg { display: block; }
-.topbar-logo span {
-  font-size: 14px; font-weight: 800; letter-spacing: -.3px;
-  color: var(--ink);
+.brand-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--st); display: flex; align-items: center; justify-content: center;
 }
-.tabs { display: flex; height: 100%; gap: 2px; }
-.tab {
-  display: flex; align-items: center; gap: 7px;
-  padding: 0 16px; border: none; background: none;
-  font-family: inherit; font-size: 13px; font-weight: 700;
-  color: var(--ink2); cursor: pointer; height: 100%;
-  border-bottom: 2px solid transparent;
-  transition: color .15s, border-color .15s;
-  -webkit-tap-highlight-color: transparent; white-space: nowrap;
+.brand-name { font-size: 20px; font-weight: 900; letter-spacing: -.5px; color: var(--ink); }
+
+/* ── Section label ── */
+.sel-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--ink3);
+  margin-bottom: 12px; align-self: flex-start;
+  width: 100%; max-width: 440px;
 }
-.tab .tab-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: currentColor; opacity: .35;
-  transition: opacity .15s; flex-shrink: 0;
+
+/* ── QHX cards ── */
+.qhx-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; width: 100%; max-width: 440px;
+  margin-bottom: 28px;
 }
-.tab.st.active { color: var(--st); border-bottom-color: var(--st); }
-.tab.pk.active { color: var(--pk); border-bottom-color: var(--pk); }
-.tab.st.active .tab-dot,
-.tab.pk.active .tab-dot { opacity: 1; }
-.topbar-right {
-  margin-left: auto; display: flex; align-items: center; gap: 10px;
+.qhx-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, transform .1s;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
 }
+.qhx-card:hover  { border-color: var(--ok); background: var(--surface2); }
+.qhx-card:active { transform: scale(.97); }
+.qhx-card.selected {
+  border-color: var(--ok);
+  background: var(--ok-dim);
+}
+.qhx-card.selected .qhx-num { color: var(--ok); }
+.qhx-check {
+  position: absolute; top: 10px; right: 10px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ok); display: none;
+  align-items: center; justify-content: center;
+}
+.qhx-card.selected .qhx-check { display: flex; }
+.qhx-num {
+  font-size: 28px; font-weight: 900; letter-spacing: -1px;
+  color: var(--ink2); line-height: 1;
+  transition: color .15s;
+}
+.qhx-sub { font-size: 11px; color: var(--ink3); font-weight: 600; }
+
+/* ── Mode cards ── */
+.mode-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; width: 100%; max-width: 440px;
+  margin-bottom: 32px;
+  opacity: .35; pointer-events: none;
+  transition: opacity .2s;
+}
+.mode-row.active { opacity: 1; pointer-events: auto; }
+.mode-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, transform .1s;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+}
+.mode-card:hover { background: var(--surface2); }
+.mode-card:active { transform: scale(.97); }
+.mode-card.st:hover  { border-color: var(--st); }
+.mode-card.pk:hover  { border-color: var(--pk); }
+.mode-card.selected.st { border-color: var(--st); background: var(--st-dim); }
+.mode-card.selected.pk { border-color: var(--pk); background: var(--pk-dim); }
+.mode-check {
+  position: absolute; top: 10px; right: 10px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+}
+.mode-card.selected.st .mode-check { display: flex; background: var(--st); }
+.mode-card.selected.pk .mode-check { display: flex; background: var(--pk); }
+.mode-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mode-card.st .mode-icon { background: var(--st-dim); color: var(--st); }
+.mode-card.pk .mode-icon { background: var(--pk-dim); color: var(--pk); }
+.mode-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+.mode-desc { font-size: 11px; color: var(--ink2); text-align: center; line-height: 1.4; }
+
+/* ── Start button ── */
+.btn-start {
+  width: 100%; max-width: 440px;
+  padding: 15px;
+  background: var(--st); color: #fff;
+  border: none; border-radius: var(--r);
+  font-size: 15px; font-weight: 800; font-family: inherit;
+  cursor: pointer; letter-spacing: -.2px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: opacity .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+  opacity: .35; pointer-events: none;
+}
+.btn-start.active { opacity: 1; pointer-events: auto; }
+.btn-start:active { opacity: .8; }
+
+/* ════════════════════════════════
+   MAIN SCREEN
+════════════════════════════════ */
+#screen-main { display: none; flex-direction: column; flex: 1; }
+#screen-main.show { display: flex; }
+
+/* ── Session bar ── */
+.session-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.session-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 800;
+}
+.session-pill.qhx { background: var(--ok-dim); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); }
+.session-pill.st  { background: var(--st-dim);  color: var(--st);  border: 1px solid color-mix(in srgb, var(--st) 30%, transparent); }
+.session-pill.pk  { background: var(--pk-dim);  color: var(--pk);  border: 1px solid color-mix(in srgb, var(--pk) 30%, transparent); }
+.session-bar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .badge-count {
   font-size: 11px; font-weight: 800;
   padding: 3px 10px; border-radius: 20px;
   background: var(--surface2); color: var(--ink2);
   border: 1px solid var(--border);
 }
-
-/* ── MODE PILL ── */
-.mode-pill {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 16px; font-size: 11px; font-weight: 700;
-  letter-spacing: .5px; text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-  transition: background .2s;
+.btn-back {
+  padding: 5px 12px; border: 1px solid var(--border); border-radius: 20px;
+  background: none; font-size: 11px; font-weight: 700; font-family: inherit;
+  color: var(--ink2); cursor: pointer;
+  transition: background .1s, color .1s, border-color .1s;
+  -webkit-tap-highlight-color: transparent;
 }
-.mode-pill.st { background: var(--st-dim); color: var(--st); }
-.mode-pill.pk { background: var(--pk-dim); color: var(--pk); }
-.mode-pill svg { flex-shrink: 0; }
+.btn-back:hover { background: var(--red-dim); border-color: var(--red); color: var(--red); }
 
-/* ── LAYOUT ── */
+/* ── Layout ── */
 .layout {
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 14px;
-  max-width: 900px; width: 100%;
-  margin: 0 auto; padding: 14px;
-  align-items: start;
+  display: grid; grid-template-columns: 1fr 220px;
+  gap: 14px; max-width: 900px; width: 100%;
+  margin: 0 auto; padding: 14px; align-items: start;
 }
 .col-left  { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .col-right { display: flex; flex-direction: column; gap: 10px; }
 
-/* ── CARD ── */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 14px;
-}
-.card-lbl {
-  font-size: 10px; font-weight: 700; letter-spacing: .8px;
-  text-transform: uppercase; color: var(--ink3);
-  margin-bottom: 10px;
-}
+/* ── Card ── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+.card-lbl { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--ink3); margin-bottom: 10px; }
 
-/* ── NOTICE ── */
-.notice {
-  border-radius: var(--r); padding: 10px 14px;
-  font-size: 12px; line-height: 1.5; display: none;
-}
+/* ── Notice ── */
+.notice { border-radius: var(--r); padding: 10px 14px; font-size: 12px; line-height: 1.5; display: none; }
 .notice.show { display: block; }
-.notice.warn {
-  background: var(--warn-dim);
-  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
-  color: var(--warn);
-}
-.notice.info {
-  background: var(--st-dim);
-  border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
-  color: var(--st);
-}
+.notice.warn { background: var(--warn-dim); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); color: var(--warn); }
+.notice.info { background: var(--st-dim); border: 1px solid color-mix(in srgb, var(--st) 30%, transparent); color: var(--st); }
 .notice strong { display: block; font-size: 13px; margin-bottom: 2px; }
 
-/* ── SCANNER ── */
-#reader {
-  width: 100%; border-radius: var(--r-sm);
-  overflow: hidden; background: #060D14;
-  min-height: 60px; border: 1px solid var(--border);
-}
+/* ── Scanner ── */
+#reader { width: 100%; border-radius: var(--r-sm); overflow: hidden; background: #060D14; min-height: 60px; border: 1px solid var(--border); }
 #reader video { border-radius: var(--r-sm) !important; width: 100% !important; }
 #reader img   { display: none !important; }
 #reader__scan_region { border-radius: var(--r-sm); }
 #reader__dashboard { padding: 8px 0 0 !important; }
 #reader__dashboard_section_swaplink { display: none !important; }
-#reader__status_span {
-  font-size: 11px !important; color: var(--ink2) !important;
-  font-family: inherit !important; display: block !important; padding: 4px 0 !important;
-}
-#reader__camera_selection {
-  width: 100% !important; padding: 8px 10px !important;
-  border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important;
-  font-size: 13px !important; font-family: inherit !important;
-  background: var(--surface2) !important; color: var(--ink) !important;
-  margin-bottom: 6px !important; outline: none !important;
-}
-#reader__camera_permission_button,
-#reader__filescan_input { display: none !important; }
+#reader__status_span { font-size: 11px !important; color: var(--ink2) !important; font-family: inherit !important; display: block !important; padding: 4px 0 !important; }
+#reader__camera_selection { width: 100% !important; padding: 8px 10px !important; border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important; font-size: 13px !important; font-family: inherit !important; background: var(--surface2) !important; color: var(--ink) !important; margin-bottom: 6px !important; outline: none !important; }
+#reader__camera_permission_button, #reader__filescan_input { display: none !important; }
 
-/* ── CAM BUTTON ── */
+/* ── Cam button ── */
 .btn-cam {
   width: 100%; padding: 11px; margin-top: 10px;
   border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: 13px; font-weight: 700; font-family: inherit;
   cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--surface2); color: var(--ink);
-  transition: background .15s, border-color .15s;
-  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, border-color .15s; -webkit-tap-highlight-color: transparent;
 }
 .btn-cam:hover:not(:disabled) { background: var(--border); }
-.btn-cam.on { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+.btn-cam.on  { background: var(--red-dim); border-color: var(--red); color: var(--red); }
 .btn-cam:disabled { opacity: .45; cursor: not-allowed; }
 
-/* ── FLASH ── */
-.flash {
-  border-radius: var(--r); padding: 12px 14px;
-  display: none; border: 1px solid transparent;
-}
+/* ── Flash ── */
+.flash { border-radius: var(--r); padding: 12px 14px; display: none; border: 1px solid transparent; }
 .flash.show { display: flex; align-items: center; gap: 12px; animation: pop .18s ease; }
-.flash.is-new  { background: var(--ok-dim);   border-color: color-mix(in srgb, var(--ok) 25%, transparent); }
-.flash.is-upd  { background: var(--warn-dim);  border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
-@keyframes pop { from{transform:scale(.97);opacity:0} to{transform:scale(1);opacity:1} }
-.flash-icon {
-  width: 36px; height: 36px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.is-new .flash-icon { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.flash.is-new { background: var(--ok-dim);  border-color: color-mix(in srgb, var(--ok)   25%, transparent); }
+.flash.is-upd { background: var(--warn-dim); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+@keyframes pop { from { transform: scale(.97); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.flash-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.is-new .flash-icon { background: color-mix(in srgb, var(--ok)   20%, transparent); color: var(--ok); }
 .is-upd .flash-icon { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
 .flash-body { min-width: 0; }
 .flash-tag  { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 2px; }
@@ -215,13 +267,12 @@ body {
 .flash-code { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flash-qty  { font-size: 12px; color: var(--ink2); }
 
-/* ── MANUAL INPUT ── */
+/* ── Manual input ── */
 .input-row { display: flex; gap: 8px; }
 .scan-input {
   flex: 1; min-width: 0; padding: 10px 13px;
   border: 1px solid var(--border); border-radius: var(--r-sm);
-  font-size: 15px; font-family: inherit;
-  color: var(--ink); background: var(--surface2);
+  font-size: 15px; font-family: inherit; color: var(--ink); background: var(--surface2);
   outline: none; transition: border-color .15s;
 }
 .scan-input:focus { border-color: var(--st); }
@@ -230,24 +281,14 @@ body {
   padding: 10px 16px; background: var(--st); color: #fff;
   border: none; border-radius: var(--r-sm);
   font-size: 13px; font-weight: 700; font-family: inherit;
-  cursor: pointer; white-space: nowrap;
-  transition: opacity .15s; -webkit-tap-highlight-color: transparent;
+  cursor: pointer; white-space: nowrap; transition: opacity .15s; -webkit-tap-highlight-color: transparent;
 }
 .btn-add:active { opacity: .8; }
 
-/* ── TABLE ── */
-.tbl-wrap {
-  overflow-x: auto; border-radius: var(--r);
-  border: 1px solid var(--border);
-}
+/* ── Table ── */
+.tbl-wrap { overflow-x: auto; border-radius: var(--r); border: 1px solid var(--border); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-thead th {
-  background: var(--surface2); color: var(--ink2);
-  padding: 9px 12px; text-align: left;
-  font-weight: 700; font-size: 10px; letter-spacing: .7px;
-  text-transform: uppercase; white-space: nowrap;
-  border-bottom: 1px solid var(--border);
-}
+thead th { background: var(--surface2); color: var(--ink2); padding: 9px 12px; text-align: left; font-weight: 700; font-size: 10px; letter-spacing: .7px; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--border); }
 thead th.r { text-align: right; }
 tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
 tbody tr:last-child { border-bottom: none; }
@@ -255,38 +296,20 @@ tbody tr:hover { background: var(--surface2); }
 tbody td { padding: 9px 12px; vertical-align: middle; }
 tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .code-cell { font-weight: 700; color: var(--st); font-size: 13px; }
-.row-num { color: var(--ink3); font-size: 11px; }
-.del-btn {
-  background: none; border: none; cursor: pointer;
-  color: var(--ink3); padding: 4px 6px; border-radius: 6px;
-  line-height: 1; transition: background .1s, color .1s;
-  -webkit-tap-highlight-color: transparent;
-}
+.row-num   { color: var(--ink3); font-size: 11px; }
+.del-btn { background: none; border: none; cursor: pointer; color: var(--ink3); padding: 4px 6px; border-radius: 6px; line-height: 1; transition: background .1s, color .1s; -webkit-tap-highlight-color: transparent; }
 .del-btn:hover { background: var(--red-dim); color: var(--red); }
-.qty-inp {
-  width: 56px; padding: 4px 8px;
-  border: 1px solid var(--border); border-radius: 6px;
-  font-size: 13px; text-align: right; font-weight: 700;
-  font-family: inherit; background: var(--surface2); color: var(--ink);
-  transition: border-color .15s;
-}
+.qty-inp { width: 56px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; text-align: right; font-weight: 700; font-family: inherit; background: var(--surface2); color: var(--ink); transition: border-color .15s; }
 .qty-inp:focus { outline: none; border-color: var(--st); }
-.empty-row td {
-  text-align: center; padding: 40px 16px;
-  color: var(--ink3); font-size: 13px;
-}
+.empty-row td { text-align: center; padding: 40px 16px; color: var(--ink3); font-size: 13px; }
 
-/* ── STAT CARD ── */
+/* ── Stat ── */
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-.stat-box {
-  background: var(--surface2); border-radius: var(--r-sm);
-  padding: 10px 12px; border: 1px solid var(--border);
-}
+.stat-box { background: var(--surface2); border-radius: var(--r-sm); padding: 10px 12px; border: 1px solid var(--border); }
 .stat-box .sv { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1; }
 .stat-box .sl { font-size: 10px; color: var(--ink2); margin-top: 3px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
 
-
-/* ── BUTTONS ── */
+/* ── Buttons ── */
 .btn-export {
   width: 100%; padding: 12px; background: var(--ok); color: #fff;
   border: none; border-radius: var(--r-sm);
@@ -297,6 +320,17 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .btn-export:active { opacity: .8; }
 .btn-export:disabled { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); cursor: not-allowed; }
 
+.btn-sheet {
+  width: 100%; padding: 12px; margin-top: 8px;
+  background: var(--st); color: #fff;
+  border: none; border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: opacity .15s; -webkit-tap-highlight-color: transparent;
+}
+.btn-sheet:active { opacity: .8; }
+.btn-sheet:disabled { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); cursor: not-allowed; }
+
 .btn-share {
   width: 100%; padding: 11px; margin-top: 8px;
   background: #128C7E; color: #fff;
@@ -305,7 +339,7 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
   cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
   transition: opacity .15s; -webkit-tap-highlight-color: transparent;
 }
-.btn-share:active  { opacity: .8; }
+.btn-share:active { opacity: .8; }
 .btn-share:disabled { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); cursor: not-allowed; }
 
 .btn-reset {
@@ -313,103 +347,57 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
   border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: 12px; font-weight: 600; font-family: inherit;
   color: var(--ink2); cursor: pointer;
-  transition: background .1s, color .1s, border-color .1s;
-  -webkit-tap-highlight-color: transparent;
+  transition: background .1s, color .1s, border-color .1s; -webkit-tap-highlight-color: transparent;
 }
 .btn-reset:hover { background: var(--red-dim); border-color: var(--red); color: var(--red); }
 
-.fmt-note {
-  font-size: 11px; color: var(--ink2); line-height: 1.6;
-  padding: 8px 10px; background: var(--surface2);
+.sheet-status {
+  font-size: 11px; color: var(--ink2); margin-top: 8px;
+  padding: 7px 10px; background: var(--surface2);
   border-radius: var(--r-sm); border: 1px solid var(--border);
-  margin-top: 8px;
+  display: none;
 }
-.fmt-note code {
-  font-family: "Consolas","Courier New",monospace;
-  background: var(--border); padding: 1px 5px;
-  border-radius: 4px; font-size: 11px; color: var(--ink);
-}
+.sheet-status.show { display: block; }
+.sheet-status.ok  { color: var(--ok);  border-color: color-mix(in srgb, var(--ok)  30%, transparent); background: var(--ok-dim); }
+.sheet-status.err { color: var(--red); border-color: color-mix(in srgb, var(--red) 30%, transparent); background: var(--red-dim); }
 
-/* ── MODAL ── */
-.modal-overlay {
-  display: none; position: fixed; inset: 0;
-  background: rgba(5,10,18,.75); z-index: 500;
-  align-items: flex-end; justify-content: center;
-  padding: 0; backdrop-filter: blur(6px);
-}
+/* ── Modal ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(5,10,18,.75); z-index: 500; align-items: flex-end; justify-content: center; backdrop-filter: blur(6px); }
 .modal-overlay.open { display: flex; animation: mfade .15s ease; }
-@keyframes mfade { from{opacity:0} to{opacity:1} }
-.modal-box {
-  background: var(--surface); border-radius: 20px 20px 0 0;
-  padding: 20px 20px 32px; width: 100%; max-width: 480px;
-  box-shadow: 0 -8px 40px rgba(0,0,0,.4);
-  animation: mslide .2s cubic-bezier(.22,.68,0,1.2);
-}
-@keyframes mslide { from{transform:translateY(100%)} to{transform:translateY(0)} }
-.modal-handle {
-  width: 36px; height: 4px; background: var(--border);
-  border-radius: 2px; margin: 0 auto 18px;
-}
+@keyframes mfade { from { opacity: 0 } to { opacity: 1 } }
+.modal-box { background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 20px 32px; width: 100%; max-width: 480px; box-shadow: 0 -8px 40px rgba(0,0,0,.4); animation: mslide .2s cubic-bezier(.22,.68,0,1.2); }
+@keyframes mslide { from { transform: translateY(100%) } to { transform: translateY(0) } }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
 .modal-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
-.modal-mode-icon {
-  width: 40px; height: 40px; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
+.modal-mode-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .modal-mode-icon.st { background: var(--st-dim); color: var(--st); }
 .modal-mode-icon.pk { background: var(--pk-dim); color: var(--pk); }
 .modal-meta { flex: 1; min-width: 0; }
-.modal-tag { font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--ink2); }
+.modal-tag  { font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--ink2); }
 .modal-code { font-size: 18px; font-weight: 800; color: var(--ink); word-break: break-all; line-height: 1.2; margin-top: 2px; }
-.modal-existing {
-  font-size: 12px; color: var(--warn);
-  background: var(--warn-dim); border-radius: var(--r-sm);
-  padding: 8px 12px; margin-bottom: 14px; display: none;
-  border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent);
-}
+.modal-existing { font-size: 12px; color: var(--warn); background: var(--warn-dim); border-radius: var(--r-sm); padding: 8px 12px; margin-bottom: 14px; display: none; border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent); }
 .modal-existing.show { display: block; }
-.modal-lbl { font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 8px; display: block; }
-.modal-qty {
-  width: 100%; padding: 16px;
-  border: 2px solid var(--border); border-radius: var(--r-sm);
-  font-size: 36px; font-weight: 800; text-align: center;
-  font-family: inherit; color: var(--ink); outline: none;
-  background: var(--surface2); transition: border-color .15s;
-}
+.modal-lbl  { font-size: 12px; font-weight: 600; color: var(--ink2); margin-bottom: 8px; display: block; }
+.modal-qty  { width: 100%; padding: 16px; border: 2px solid var(--border); border-radius: var(--r-sm); font-size: 36px; font-weight: 800; text-align: center; font-family: inherit; color: var(--ink); outline: none; background: var(--surface2); transition: border-color .15s; }
 .modal-qty:focus { border-color: var(--st); }
 .modal-qty.err   { border-color: var(--red); animation: shake .3s ease; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
 .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
-.modal-cancel {
-  flex: 1; padding: 13px; border: 1px solid var(--border); border-radius: var(--r-sm);
-  background: var(--surface2); font-size: 13px; font-weight: 700;
-  font-family: inherit; color: var(--ink2); cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+.modal-cancel { flex: 1; padding: 13px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface2); font-size: 13px; font-weight: 700; font-family: inherit; color: var(--ink2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .modal-cancel:active { opacity: .8; }
-.modal-ok {
-  flex: 2; padding: 13px; border: none; border-radius: var(--r-sm);
-  background: var(--st); color: #fff;
-  font-size: 14px; font-weight: 700; font-family: inherit;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s;
-}
+.modal-ok { flex: 2; padding: 13px; border: none; border-radius: var(--r-sm); background: var(--st); color: #fff; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }
 .modal-ok:active { opacity: .8; }
 .modal-hint { font-size: 11px; color: var(--ink3); text-align: center; margin-top: 10px; }
 
-/* ── SPINNER ── */
-.spinner {
-  display: inline-block; width: 14px; height: 14px;
-  border: 2px solid rgba(255,255,255,.25);
-  border-top-color: currentColor; border-radius: 50%;
-  animation: spin .7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+/* ── Spinner ── */
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.25); border-top-color: currentColor; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
 
-/* ── TOAST ── */
+/* ── Toast ── */
 #toast {
   position: fixed; bottom: 24px; left: 50%;
   transform: translateX(-50%) translateY(70px);
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border);
   padding: 10px 20px; border-radius: 30px;
   font-size: 13px; font-weight: 600; z-index: 999;
   transition: transform .22s cubic-bezier(.22,.68,0,1.2); pointer-events: none;
@@ -418,18 +406,13 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 }
 #toast.show { transform: translateX(-50%) translateY(0); }
 
-/* ── RESPONSIVE ── */
+/* ── Responsive ── */
 @media (max-width: 600px) {
   .layout { grid-template-columns: 1fr; padding: 10px; }
   .col-right { flex-direction: row; flex-wrap: wrap; gap: 8px; }
   .col-right .card { flex: 1; min-width: 150px; }
-  .modal-box { border-radius: 20px 20px 0 0; }
 }
-
-/* ── FOCUS VISIBLE ── */
 :focus-visible { outline: 2px solid var(--st); outline-offset: 2px; }
-
-/* ── REDUCED MOTION ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
@@ -437,153 +420,223 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 </head>
 <body>
 
-<!-- TOPBAR -->
-<div class="topbar">
-  <div class="topbar-logo">
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-      <rect width="26" height="26" rx="7" fill="#3B82F6"/>
-      <rect x="4" y="5" width="3" height="16" rx="1.2" fill="#fff"/>
-      <rect x="9"  y="5" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
-      <rect x="13" y="5" width="4" height="16" rx="1.2" fill="#fff"/>
-      <rect x="19" y="5" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
+<!-- ══════════════════════════════
+     SELECT SCREEN
+══════════════════════════════ -->
+<div id="screen-select">
+
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <rect x="2" y="3" width="3" height="16" rx="1.2" fill="#fff"/>
+        <rect x="7"  y="3" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
+        <rect x="11" y="3" width="4" height="16" rx="1.2" fill="#fff"/>
+        <rect x="17" y="3" width="2" height="16" rx=".8" fill="#fff" opacity=".7"/>
+      </svg>
+    </div>
+    <span class="brand-name">SpareScan</span>
+  </div>
+
+  <!-- QHX -->
+  <div class="sel-label">Pilih Unit</div>
+  <div class="qhx-row">
+    <div class="qhx-card" id="qhx-51" onclick="selectQHX('QHX51')">
+      <div class="qhx-check">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M1.5 5l2.5 2.5L8.5 2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="qhx-num">51</div>
+      <div class="qhx-sub">QHX51</div>
+    </div>
+    <div class="qhx-card" id="qhx-52" onclick="selectQHX('QHX52')">
+      <div class="qhx-check">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M1.5 5l2.5 2.5L8.5 2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="qhx-num">52</div>
+      <div class="qhx-sub">QHX52</div>
+    </div>
+  </div>
+
+  <!-- MODE -->
+  <div class="sel-label">Pilih Mode</div>
+  <div class="mode-row" id="mode-row">
+    <div class="mode-card st" id="mode-st" onclick="selectMode('stocktake')">
+      <div class="mode-check">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M1.5 5l2.5 2.5L8.5 2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="mode-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="18" height="18" rx="3.5"/>
+          <path d="M6 11h10M6 7h10M6 15h6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="mode-name">Stocktake</div>
+      <div class="mode-desc">Hitung stok fisik</div>
+    </div>
+    <div class="mode-card pk" id="mode-pk" onclick="selectMode('pengambilan')">
+      <div class="mode-check">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M1.5 5l2.5 2.5L8.5 2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="mode-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 3v12M7 11l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 18h16" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="mode-name">Pengambilan</div>
+      <div class="mode-desc">Barang keluar</div>
+    </div>
+  </div>
+
+  <!-- START -->
+  <button class="btn-start" id="btn-start" onclick="goToMain()">
+    Mulai Scan
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <span>SpareScan</span>
-  </div>
-  <div class="tabs">
-    <button class="tab st active" id="tab-st" onclick="switchMode('stocktake')">
-      <span class="tab-dot"></span>Stocktake
-    </button>
-    <button class="tab pk" id="tab-pk" onclick="switchMode('pengambilan')">
-      <span class="tab-dot"></span>Pengambilan
-    </button>
-  </div>
-  <div class="topbar-right">
-    <div class="badge-count" id="badge-count">0 item</div>
-  </div>
+  </button>
+
 </div>
 
-<!-- MODE PILL -->
-<div class="mode-pill st" id="mode-pill">
-  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.8">
-    <rect x=".8" y=".8" width="11.4" height="11.4" rx="2"/>
-    <path d="M3.5 6.5h6M3.5 4h6M3.5 9h4" stroke-linecap="round"/>
-  </svg>
-  <span id="pill-text">STOCKTAKE — Pendataan &amp; Hitung Stok Fisik</span>
-</div>
+<!-- ══════════════════════════════
+     MAIN SCREEN
+══════════════════════════════ -->
+<div id="screen-main">
 
-<div class="layout">
-
-  <!-- KIRI -->
-  <div class="col-left">
-
-    <div class="notice warn" id="notice-file">
-      <strong>Buka lewat file:/// — kamera tidak aktif</strong>
-      Upload ke GitHub Pages atau buka lewat localhost agar kamera berfungsi. Gunakan input manual atau scanner USB.
+  <!-- Session bar -->
+  <div class="session-bar">
+    <div class="session-pill qhx" id="pill-qhx">QHX51</div>
+    <div class="session-pill st"  id="pill-mode">Stocktake</div>
+    <div class="session-bar-right">
+      <div class="badge-count" id="badge-count">0 item</div>
+      <button class="btn-back" onclick="goBack()">Ganti</button>
     </div>
-    <div class="notice warn" id="notice-nolib">
-      <strong>Library scan belum dimuat</strong>
-      Pastikan terhubung internet saat pertama kali membuka halaman ini.
-    </div>
-    <div class="notice info" id="notice-ready" style="display:none">
-      Library siap. Tekan "Aktifkan Kamera" untuk mulai scan barcode.
-    </div>
-
-    <div class="card">
-      <div class="card-lbl">Kamera — Code 128 / QR / EAN</div>
-      <div id="reader"></div>
-      <button class="btn-cam" id="btn-cam" disabled>
-        <span class="spinner" id="cam-spinner"></span>
-        <span id="cam-btn-text">Memuat library…</span>
-      </button>
-    </div>
-
-    <div class="flash" id="flash">
-      <div class="flash-icon" id="flash-icon">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M3 9l4.5 4.5L15 5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="flash-body">
-        <div class="flash-tag" id="flash-tag"></div>
-        <div class="flash-code" id="flash-code"></div>
-        <div class="flash-qty"  id="flash-qty"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-lbl">Input Manual / Scanner USB</div>
-      <div class="input-row">
-        <input class="scan-input" id="scan-input" type="text"
-               placeholder="Ketik atau scan barcode, lalu Enter"
-               autocomplete="off" autocorrect="off" spellcheck="false">
-        <button class="btn-add" id="btn-add">Tambah</button>
-      </div>
-    </div>
-
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:36px">#</th>
-            <th>Barcode / Item Code</th>
-            <th class="r" style="width:80px">Qty</th>
-            <th class="r" style="width:48px"></th>
-          </tr>
-        </thead>
-        <tbody id="tbl-body">
-          <tr class="empty-row">
-            <td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
   </div>
 
-  <!-- KANAN -->
-  <div class="col-right">
+  <div class="layout">
+    <div class="col-left">
 
-    <div class="card">
-      <div class="card-lbl">Ringkasan</div>
-      <div class="stat-grid">
-        <div class="stat-box">
-          <div class="sv" id="st-item">0</div>
-          <div class="sl">Item Unik</div>
+      <div class="notice warn" id="notice-file">
+        <strong>Buka lewat file:/// — kamera tidak aktif</strong>
+        Upload ke GitHub Pages agar kamera berfungsi. Gunakan input manual atau scanner USB.
+      </div>
+      <div class="notice warn" id="notice-nolib">
+        <strong>Library scan belum dimuat</strong>
+        Pastikan terhubung internet saat pertama kali membuka halaman ini.
+      </div>
+      <div class="notice info" id="notice-ready" style="display:none">
+        Library siap. Tekan "Aktifkan Kamera" untuk mulai scan barcode.
+      </div>
+
+      <div class="card">
+        <div class="card-lbl">Kamera — Code 128 / QR / EAN</div>
+        <div id="reader"></div>
+        <button class="btn-cam" id="btn-cam" disabled>
+          <span class="spinner" id="cam-spinner"></span>
+          <span id="cam-btn-text">Memuat library…</span>
+        </button>
+      </div>
+
+      <div class="flash" id="flash">
+        <div class="flash-icon">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 9l4.5 4.5L15 5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <div class="stat-box">
-          <div class="sv" id="st-total">0</div>
-          <div class="sl">Total Qty</div>
+        <div class="flash-body">
+          <div class="flash-tag"  id="flash-tag"></div>
+          <div class="flash-code" id="flash-code"></div>
+          <div class="flash-qty"  id="flash-qty"></div>
         </div>
       </div>
 
+      <div class="card">
+        <div class="card-lbl">Input Manual / Scanner USB</div>
+        <div class="input-row">
+          <input class="scan-input" id="scan-input" type="text"
+                 placeholder="Ketik atau scan barcode, lalu Enter"
+                 autocomplete="off" autocorrect="off" spellcheck="false">
+          <button class="btn-add" id="btn-add">Tambah</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px">#</th>
+              <th>Barcode / Item Code</th>
+              <th class="r" style="width:80px">Qty</th>
+              <th class="r" style="width:48px"></th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body">
+            <tr class="empty-row">
+              <td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
     </div>
 
-    <div class="card">
-      <div class="card-lbl">Export &amp; Bagikan</div>
-      <button class="btn-export" id="btn-export" disabled>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M7 1.5v7M4.5 6l2.5 2.5L9.5 6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M1.5 10.5v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
-        </svg>
-        Export .txt
-      </button>
-      <button class="btn-share" id="btn-share" disabled>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="10.5" cy="2.5" r="1.6"/>
-          <circle cx="3.5"  cy="7"   r="1.6"/>
-          <circle cx="10.5" cy="11.5" r="1.6"/>
-          <path d="M5 7.9l4 2.8M9 3.3L5 6.1" stroke-linecap="round"/>
-        </svg>
-        Bagikan via WhatsApp
-      </button>
+    <div class="col-right">
+
+      <div class="card">
+        <div class="card-lbl">Ringkasan</div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="sv" id="st-item">0</div>
+            <div class="sl">Item Unik</div>
+          </div>
+          <div class="stat-box">
+            <div class="sv" id="st-total">0</div>
+            <div class="sl">Total Qty</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-lbl">Export &amp; Bagikan</div>
+        <button class="btn-export" id="btn-export" disabled>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 1.5v7M4.5 6l2.5 2.5L9.5 6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M1.5 10.5v1a1 1 0 001 1h9a1 1 0 001-1v-1" stroke-linecap="round"/>
+          </svg>
+          Export .TXT
+        </button>
+        <button class="btn-sheet" id="btn-sheet" disabled>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="1" width="12" height="12" rx="2"/>
+            <path d="M1 5h12M5 5v8" stroke-linecap="round"/>
+          </svg>
+          Kirim ke Google Sheet
+        </button>
+        <div class="sheet-status" id="sheet-status"></div>
+        <button class="btn-share" id="btn-share" disabled>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="10.5" cy="2.5" r="1.6"/>
+            <circle cx="3.5"  cy="7"   r="1.6"/>
+            <circle cx="10.5" cy="11.5" r="1.6"/>
+            <path d="M5 7.9l4 2.8M9 3.3L5 6.1" stroke-linecap="round"/>
+          </svg>
+          Bagikan via WhatsApp
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-lbl">Data</div>
+        <button class="btn-reset" id="btn-reset">Hapus Semua Data</button>
+      </div>
 
     </div>
-
-    <div class="card">
-      <div class="card-lbl">Data</div>
-      <button class="btn-reset" id="btn-reset">Hapus Semua Data</button>
-    </div>
-
   </div>
 </div>
 
@@ -599,7 +652,7 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
         </svg>
       </div>
       <div class="modal-meta">
-        <div class="modal-tag" id="modal-tag">Barcode Terdeteksi</div>
+        <div class="modal-tag"  id="modal-tag">Barcode Terdeteksi</div>
         <div class="modal-code" id="modal-code"></div>
       </div>
     </div>
@@ -619,44 +672,42 @@ tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
 <!-- CDN loader -->
 <script>
 (function(){
-  if (location.protocol === 'file:') {
+  if(location.protocol==='file:'){
     document.getElementById('notice-file').classList.add('show');
-    document.getElementById('notice-nolib').style.display = 'none';
-    onLibFail('file'); return;
+    document.getElementById('notice-nolib').style.display='none';
+    onLibFail();return;
   }
-  var t = setTimeout(function(){
+  var t=setTimeout(function(){
     document.getElementById('notice-nolib').classList.add('show');
-    onLibFail('timeout');
-  }, 8000);
-  function load(src, ok, fail) {
-    var s = document.createElement('script');
-    s.src = src; s.onload = ok; s.onerror = fail;
-    document.head.appendChild(s);
-  }
-  function ready() {
+    onLibFail();
+  },8000);
+  function load(src,ok,fail){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s);}
+  function ready(){
     clearTimeout(t);
-    document.getElementById('notice-nolib').style.display = 'none';
-    document.getElementById('notice-file').style.display  = 'none';
+    document.getElementById('notice-nolib').style.display='none';
+    document.getElementById('notice-file').style.display='none';
     document.getElementById('notice-ready').classList.add('show');
     onLibReady();
   }
-  load(
-    'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
-    ready,
-    function(){ load('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js', ready, function(){ clearTimeout(t); document.getElementById('notice-nolib').classList.add('show'); onLibFail('cdn'); }); }
-  );
+  load('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',ready,
+    function(){load('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',ready,
+      function(){clearTimeout(t);document.getElementById('notice-nolib').classList.add('show');onLibFail();});});
 })();
 </script>
 
 <script>
+// ── CONFIG ─────────────────────────────────────────────────────
+const SHEETDB_URL = 'https://sheetdb.io/api/v1/ondfkbtvhl525';
+
 // ── STATE ──────────────────────────────────────────────────────
 const state = {
-  mode:    'stocktake',
-  data:    { stocktake: new Map(), pengambilan: new Map() },
-  scanner: null,
-  camOn:   false,
-  pending: '',
-  lastCode:'',
+  qhx:      '',
+  mode:     '',
+  data:     new Map(),
+  scanner:  null,
+  camOn:    false,
+  pending:  '',
+  lastCode: '',
   lastTime: 0,
   libReady: false
 };
@@ -664,61 +715,96 @@ const state = {
 // ── AUDIO ──────────────────────────────────────────────────────
 let _ctx = null;
 function beep(isUpdate) {
-  navigator.vibrate?.(isUpdate ? [40, 30, 40] : [60]);
+  navigator.vibrate?.(isUpdate ? [40,30,40] : [60]);
   try {
-    if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = _ctx.createOscillator(), g = _ctx.createGain();
-    o.connect(g); g.connect(_ctx.destination);
-    o.type = 'sine';
-    const t = _ctx.currentTime;
-    if (isUpdate) {
-      o.frequency.setValueAtTime(880, t);
-      o.frequency.setValueAtTime(1046, t + .07);
-    } else {
-      o.frequency.setValueAtTime(1046, t);
-      o.frequency.setValueAtTime(1318, t + .08);
-    }
-    g.gain.setValueAtTime(.3, t);
-    g.gain.exponentialRampToValueAtTime(.001, t + .2);
-    o.start(t); o.stop(t + .2);
-  } catch(e) {}
+    if(!_ctx) _ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o=_ctx.createOscillator(), g=_ctx.createGain();
+    o.connect(g); g.connect(_ctx.destination); o.type='sine';
+    const t=_ctx.currentTime;
+    if(isUpdate){o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1046,t+.07);}
+    else{o.frequency.setValueAtTime(1046,t);o.frequency.setValueAtTime(1318,t+.08);}
+    g.gain.setValueAtTime(.3,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.start(t); o.stop(t+.2);
+  } catch(e){}
 }
 
 // ── TOAST ──────────────────────────────────────────────────────
 let _toastTimer = null;
-function toast(msg, dur = 2200) {
+function toast(msg, dur=2200) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
+  el.textContent = msg; el.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+  _toastTimer = setTimeout(()=>el.classList.remove('show'), dur);
 }
 
-// ── MODE SWITCH ────────────────────────────────────────────────
-function switchMode(mode) {
+// ── SELECT SCREEN ──────────────────────────────────────────────
+function selectQHX(qhx) {
+  state.qhx = qhx;
+  document.getElementById('qhx-51').classList.toggle('selected', qhx==='QHX51');
+  document.getElementById('qhx-52').classList.toggle('selected', qhx==='QHX52');
+  document.getElementById('mode-row').classList.add('active');
+  checkReady();
+}
+
+function selectMode(mode) {
   state.mode = mode;
-  const isST = mode === 'stocktake';
-  document.getElementById('tab-st').className = 'tab st' + (isST ? ' active' : '');
-  document.getElementById('tab-pk').className = 'tab pk' + (!isST ? ' active' : '');
-  const pill = document.getElementById('mode-pill');
-  pill.className = 'mode-pill ' + (isST ? 'st' : 'pk');
-  document.getElementById('pill-text').innerHTML = isST
-    ? 'STOCKTAKE — Pendataan &amp; Hitung Stok Fisik'
-    : 'PENGAMBILAN — Pencatatan Barang Keluar';
+  document.getElementById('mode-st').classList.toggle('selected', mode==='stocktake');
+  document.getElementById('mode-pk').classList.toggle('selected', mode==='pengambilan');
+  checkReady();
+}
+
+function checkReady() {
+  const ready = state.qhx && state.mode;
+  const btn = document.getElementById('btn-start');
+  btn.classList.toggle('active', !!ready);
+}
+
+function goToMain() {
+  if(!state.qhx || !state.mode) return;
+  state.data = new Map();
+
+  // update session bar
+  document.getElementById('pill-qhx').textContent = state.qhx;
+  const isST = state.mode === 'stocktake';
+  const pillMode = document.getElementById('pill-mode');
+  pillMode.textContent  = isST ? 'Stocktake' : 'Pengambilan';
+  pillMode.className    = 'session-pill ' + (isST ? 'st' : 'pk');
+
+  document.getElementById('screen-select').classList.add('hidden');
+  document.getElementById('screen-main').classList.add('show');
   render();
+}
+
+function goBack() {
+  if(!confirm('Kembali ke pilihan? Data sesi ini akan dihapus.')) return;
+  stopCam();
+  state.data = new Map();
+  state.qhx  = '';
+  state.mode = '';
+
+  // reset select screen
+  document.getElementById('qhx-51').classList.remove('selected');
+  document.getElementById('qhx-52').classList.remove('selected');
+  document.getElementById('mode-st').classList.remove('selected');
+  document.getElementById('mode-pk').classList.remove('selected');
+  document.getElementById('mode-row').classList.remove('active');
+  document.getElementById('btn-start').classList.remove('active');
+  document.getElementById('flash').classList.remove('show');
+  document.getElementById('sheet-status').className = 'sheet-status';
+
+  document.getElementById('screen-main').classList.remove('show');
+  document.getElementById('screen-select').classList.remove('hidden');
 }
 
 // ── LIB CALLBACKS ──────────────────────────────────────────────
 function onLibReady() {
   state.libReady = true;
-  const btn = document.getElementById('btn-cam');
-  btn.disabled = false;
+  document.getElementById('btn-cam').disabled = false;
   document.getElementById('cam-spinner').style.display = 'none';
   document.getElementById('cam-btn-text').textContent  = 'Aktifkan Kamera';
 }
 function onLibFail() {
-  const btn = document.getElementById('btn-cam');
-  btn.disabled = true;
+  document.getElementById('btn-cam').disabled = true;
   document.getElementById('cam-spinner').style.display = 'none';
   document.getElementById('cam-btn-text').textContent  = 'Kamera tidak tersedia';
 }
@@ -726,154 +812,133 @@ function onLibFail() {
 // ── MODAL ──────────────────────────────────────────────────────
 function openModal(code) {
   state.pending = code;
-  const isST     = state.mode === 'stocktake';
-  const existing = state.data[state.mode].get(code);
-  const icon     = document.getElementById('modal-icon');
-  icon.className = 'modal-mode-icon ' + (isST ? 'st' : 'pk');
+  const isST    = state.mode === 'stocktake';
+  const existing = state.data.get(code);
+  document.getElementById('modal-icon').className = 'modal-mode-icon ' + (isST?'st':'pk');
   document.getElementById('modal-tag').textContent  = isST ? 'Stocktake' : 'Pengambilan';
   document.getElementById('modal-code').textContent = code;
   const existEl = document.getElementById('modal-existing');
-  if (existing !== undefined) {
-    existEl.textContent = 'Sudah ada — qty sebelumnya: ' + existing + '. Nilai baru akan menimpa.';
+  if(existing !== undefined){
+    existEl.textContent = 'Sudah ada — qty sebelumnya: '+existing+'. Nilai baru akan menimpa.';
     existEl.classList.add('show');
-  } else {
-    existEl.classList.remove('show');
-  }
+  } else { existEl.classList.remove('show'); }
   const inp = document.getElementById('modal-qty');
   inp.value = existing !== undefined ? existing : '';
   inp.classList.remove('err');
   document.getElementById('modal-overlay').classList.add('open');
-  setTimeout(() => { inp.focus(); if (existing !== undefined) inp.select(); }, 80);
+  setTimeout(()=>{ inp.focus(); if(existing!==undefined) inp.select(); }, 80);
 }
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  state.pending = state.lastCode = '';
-  state.lastTime = 0;
+  state.pending = state.lastCode = ''; state.lastTime = 0;
 }
 
 function confirmModal() {
   const inp = document.getElementById('modal-qty');
   const v   = parseInt(inp.value);
-  if (isNaN(v) || v < 0) {
-    inp.classList.add('err');
-    setTimeout(() => inp.classList.remove('err'), 600);
-    inp.focus(); toast('Masukkan angka qty yang valid'); return;
-  }
-  const code = state.pending;
-  const isUpd = state.data[state.mode].has(code);
-  closeModal();
-  saveItem(code, v, isUpd);
+  if(isNaN(v)||v<0){ inp.classList.add('err'); setTimeout(()=>inp.classList.remove('err'),600); inp.focus(); toast('Masukkan angka qty yang valid'); return; }
+  const code  = state.pending;
+  const isUpd = state.data.has(code);
+  closeModal(); saveItem(code, v, isUpd);
 }
 
 document.getElementById('modal-ok').addEventListener('click', confirmModal);
 document.getElementById('modal-cancel').addEventListener('click', closeModal);
-document.getElementById('modal-qty').addEventListener('keydown', e => {
-  if (e.key === 'Enter')  { e.preventDefault(); confirmModal(); }
-  if (e.key === 'Escape') { closeModal(); }
+document.getElementById('modal-qty').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); confirmModal(); }
+  if(e.key==='Escape'){ closeModal(); }
 });
-document.getElementById('modal-overlay').addEventListener('click', e => {
-  if (e.target === e.currentTarget) closeModal();
-});
+document.getElementById('modal-overlay').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal(); });
 
 // ── SAVE ───────────────────────────────────────────────────────
 function saveItem(code, qty, isUpd) {
-  state.data[state.mode].set(code, qty);
-  beep(isUpd);
-  showFlash(code, qty, isUpd);
-  render();
-  toast((isUpd ? 'Diperbarui' : 'Tersimpan') + ': ' + code + '  ×' + qty);
+  state.data.set(code, qty);
+  beep(isUpd); showFlash(code, qty, isUpd); render();
+  toast((isUpd?'Diperbarui':'Tersimpan')+': '+code+'  ×'+qty);
 }
 
 function showFlash(code, qty, isUpd) {
   const el = document.getElementById('flash');
-  el.className = 'flash ' + (isUpd ? 'is-upd' : 'is-new');
+  el.className = 'flash '+(isUpd?'is-upd':'is-new');
   document.getElementById('flash-tag').textContent  = isUpd ? 'DIPERBARUI — data lama ditimpa' : 'BARU DITAMBAHKAN';
   document.getElementById('flash-code').textContent = code;
-  document.getElementById('flash-qty').textContent  = 'Qty disimpan: ' + qty;
+  document.getElementById('flash-qty').textContent  = 'Qty disimpan: '+qty;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
 // ── CAMERA ─────────────────────────────────────────────────────
-document.getElementById('btn-cam').addEventListener('click', () => {
-  if (!state.libReady) return;
+document.getElementById('btn-cam').addEventListener('click', ()=>{
+  if(!state.libReady) return;
   state.camOn ? stopCam() : startCam();
 });
 
 function onScanSuccess(text) {
-  const code = text.trim(); if (!code) return;
-  const now = Date.now();
-  if (code === state.lastCode && now - state.lastTime < 2500) return;
-  state.lastCode = code; state.lastTime = now;
+  const code = text.trim(); if(!code) return;
+  const now  = Date.now();
+  if(code===state.lastCode && now-state.lastTime<2500) return;
+  state.lastCode=code; state.lastTime=now;
   openModal(code);
 }
 
 function startCam() {
-  if (typeof Html5Qrcode === 'undefined') { toast('Library belum siap', 3000); return; }
+  if(typeof Html5Qrcode==='undefined'){ toast('Library belum siap',3000); return; }
   state.scanner = new Html5Qrcode('reader');
   const cfg = {
-    fps: 10,
-    qrbox: (w, h) => { const s = Math.min(w, h) * .65; return { width: s, height: Math.round(s * .5) }; },
-    formatsToSupport: [
+    fps:10,
+    qrbox:(w,h)=>{ const s=Math.min(w,h)*.65; return{width:s,height:Math.round(s*.5)}; },
+    formatsToSupport:[
       Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
       Html5QrcodeSupportedFormats.EAN_13,   Html5QrcodeSupportedFormats.EAN_8,
       Html5QrcodeSupportedFormats.QR_CODE,  Html5QrcodeSupportedFormats.UPC_A,
       Html5QrcodeSupportedFormats.UPC_E,    Html5QrcodeSupportedFormats.ITF,
       Html5QrcodeSupportedFormats.CODABAR
     ],
-    rememberLastUsedCamera: true, aspectRatio: 1.5
+    rememberLastUsedCamera:true, aspectRatio:1.5
   };
-  state.scanner.start({ facingMode: 'environment' }, cfg, onScanSuccess, () => {})
-  .then(() => {
-    state.camOn = true;
-    document.getElementById('cam-btn-text').textContent = 'Matikan Kamera';
+  state.scanner.start({facingMode:'environment'}, cfg, onScanSuccess, ()=>{})
+  .then(()=>{
+    state.camOn=true;
+    document.getElementById('cam-btn-text').textContent='Matikan Kamera';
     document.getElementById('btn-cam').classList.add('on');
-    document.getElementById('notice-ready').style.display = 'none';
+    document.getElementById('notice-ready').style.display='none';
     toast('Kamera aktif — arahkan barcode ke kotak');
-  }).catch(err => { toast('Kamera gagal: ' + err, 4000); state.scanner = null; });
+  }).catch(err=>{ toast('Kamera gagal: '+err,4000); state.scanner=null; });
 }
 
 function stopCam() {
-  state.scanner?.stop().then(() => {
-    state.scanner.clear(); state.scanner = null; state.camOn = false;
-    document.getElementById('cam-btn-text').textContent = 'Aktifkan Kamera';
+  state.scanner?.stop().then(()=>{
+    state.scanner.clear(); state.scanner=null; state.camOn=false;
+    document.getElementById('cam-btn-text').textContent='Aktifkan Kamera';
     document.getElementById('btn-cam').classList.remove('on');
-  }).catch(() => {});
+  }).catch(()=>{});
 }
 
 // ── MANUAL INPUT ───────────────────────────────────────────────
-document.getElementById('scan-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); doManual(); }
-});
+document.getElementById('scan-input').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); doManual(); } });
 document.getElementById('btn-add').addEventListener('click', doManual);
 function doManual() {
-  const inp = document.getElementById('scan-input');
-  const v   = inp.value.trim(); if (!v) return;
-  inp.value = ''; openModal(v);
+  const inp=document.getElementById('scan-input');
+  const v=inp.value.trim(); if(!v) return;
+  inp.value=''; openModal(v);
 }
 
 // ── RENDER ─────────────────────────────────────────────────────
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-function render() {
-  renderTable();
-  renderStats();
-}
+function render(){ renderTable(); renderStats(); }
 
 function renderTable() {
-  const data  = state.data[state.mode];
   const tbody = document.getElementById('tbl-body');
-  document.getElementById('badge-count').textContent = data.size + ' item';
+  document.getElementById('badge-count').textContent = state.data.size+' item';
   syncButtons();
-  if (!data.size) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td></tr>';
+  if(!state.data.size){
+    tbody.innerHTML='<tr class="empty-row"><td colspan="4">Belum ada data — aktifkan kamera atau ketik kode di atas.</td></tr>';
     return;
   }
-  let rows = '', i = 1;
-  data.forEach((qty, code) => {
-    rows += `<tr>
+  let rows='', i=1;
+  state.data.forEach((qty,code)=>{
+    rows+=`<tr>
       <td class="row-num">${i++}</td>
       <td class="code-cell">${esc(code)}</td>
       <td class="r"><input class="qty-inp" type="number" min="1" value="${qty}" data-code="${esc(code)}"></td>
@@ -884,151 +949,158 @@ function renderTable() {
       </button></td>
     </tr>`;
   });
-  tbody.innerHTML = rows;
-  tbody.querySelectorAll('.qty-inp').forEach(inp => {
-    inp.addEventListener('change', () => {
-      const v = parseInt(inp.value);
-      if (isNaN(v) || v < 1) { inp.value = state.data[state.mode].get(inp.dataset.code) || 1; return; }
-      state.data[state.mode].set(inp.dataset.code, v);
-      renderStats();
+  tbody.innerHTML=rows;
+  tbody.querySelectorAll('.qty-inp').forEach(inp=>{
+    inp.addEventListener('change',()=>{
+      const v=parseInt(inp.value);
+      if(isNaN(v)||v<1){ inp.value=state.data.get(inp.dataset.code)||1; return; }
+      state.data.set(inp.dataset.code,v); renderStats();
     });
   });
-  tbody.querySelectorAll('.del-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const code = btn.dataset.code;
-      state.data[state.mode].delete(code);
-      render(); toast('Dihapus: ' + code);
+  tbody.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      state.data.delete(btn.dataset.code); render(); toast('Dihapus: '+btn.dataset.code);
     });
   });
 }
 
 function renderStats() {
-  const data = state.data[state.mode];
-  let total = 0;
-  data.forEach(qty => { total += qty; });
-  document.getElementById('st-item').textContent  = data.size;
+  let total=0; state.data.forEach(q=>{ total+=q; });
+  document.getElementById('st-item').textContent  = state.data.size;
   document.getElementById('st-total').textContent = total;
-
   syncButtons();
 }
 
 function syncButtons() {
-  const empty = !state.data[state.mode].size;
+  const empty = !state.data.size;
   document.getElementById('btn-export').disabled = empty;
+  document.getElementById('btn-sheet').disabled  = empty;
   document.getElementById('btn-share').disabled  = empty;
 }
 
-// ── BUILD CONTENT ──────────────────────────────────────────────
+// ── HELPERS ────────────────────────────────────────────────────
 function stamp() {
-  const n = new Date(), p = v => String(v).padStart(2,'0');
+  const n=new Date(), p=v=>String(v).padStart(2,'0');
   return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
 }
 function fname() {
-  const n = new Date(), p = v => String(v).padStart(2,'0');
-  const pfx = state.mode === 'stocktake' ? 'stocktake' : 'pengambilan';
-  return `${pfx}_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}.txt`;
+  const n=new Date(), p=v=>String(v).padStart(2,'0');
+  const pfx=state.mode==='stocktake'?'stocktake':'pengambilan';
+  return `${pfx}_${state.qhx}_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}.txt`;
 }
 
 function buildTXT() {
-  const data = state.data[state.mode];
-  const isST = state.mode === 'stocktake';
-  let total = 0; data.forEach(q => total += q);
-  const ts = stamp();
-  const SEP = '─'.repeat(40);
-  const lines = isST ? [
+  const isST=state.mode==='stocktake';
+  let total=0; state.data.forEach(q=>total+=q);
+  const SEP='─'.repeat(40);
+  const lines=isST?[
     '╔══════════════════════════════════════╗',
     '║       LAPORAN STOCKTAKE FISIK        ║',
     '╚══════════════════════════════════════╝',
-    `Tanggal   : ${ts}`,
-    `Total SKU : ${data.size}`,
-    `Total Qty : ${total}`,
-    '', SEP,
-    'BARCODE                    QTY',
-    SEP
-  ] : [
+    `Unit      : ${state.qhx}`,`Tanggal   : ${stamp()}`,
+    `Total SKU : ${state.data.size}`,`Total Qty : ${total}`,
+    '',SEP,'BARCODE                    QTY',SEP
+  ]:[
     '╔══════════════════════════════════════╗',
     '║     LAPORAN PENGAMBILAN BARANG       ║',
     '╚══════════════════════════════════════╝',
-    `Tanggal       : ${ts}`,
-    `Total Item    : ${data.size}`,
-    `Total Diambil : ${total}`,
-    '', SEP,
-    'BARCODE                    QTY DIAMBIL',
-    SEP
+    `Unit          : ${state.qhx}`,`Tanggal       : ${stamp()}`,
+    `Total Item    : ${state.data.size}`,`Total Diambil : ${total}`,
+    '',SEP,'BARCODE                    QTY DIAMBIL',SEP
   ];
-  data.forEach((qty, code) => {
-    const pad = code.length < 26 ? code + ' '.repeat(26 - code.length) : code.slice(0,26);
-    lines.push(pad + qty);
+  state.data.forEach((qty,code)=>{
+    const pad=code.length<26?code+' '.repeat(26-code.length):code.slice(0,26);
+    lines.push(pad+qty);
   });
   lines.push(SEP);
-  lines.push(isST ? `TOTAL QTY     : ${total}` : `TOTAL DIAMBIL : ${total}`);
+  lines.push(isST?`TOTAL QTY     : ${total}`:`TOTAL DIAMBIL : ${total}`);
   return lines.join('\n');
 }
 
 function buildWA() {
-  const data = state.data[state.mode];
-  const isST = state.mode === 'stocktake';
-  let total = 0; data.forEach(q => total += q);
-  const ts = stamp();
-  const lines = isST ? [
-    '*LAPORAN STOCKTAKE FISIK*',
-    `Tanggal   : ${ts}`,
-    `Total SKU : ${data.size} item`,
-    `Total Qty : ${total}`, ''
-  ] : [
-    '*LAPORAN PENGAMBILAN BARANG*',
-    `Tanggal       : ${ts}`,
-    `Total Item    : ${data.size} item`,
-    `Total Diambil : ${total}`, ''
+  const isST=state.mode==='stocktake';
+  let total=0; state.data.forEach(q=>total+=q);
+  const lines=isST?[
+    `*LAPORAN STOCKTAKE FISIK*`,`Unit      : ${state.qhx}`,
+    `Tanggal   : ${stamp()}`,`Total SKU : ${state.data.size} item`,`Total Qty : ${total}`,''
+  ]:[
+    `*LAPORAN PENGAMBILAN BARANG*`,`Unit          : ${state.qhx}`,
+    `Tanggal       : ${stamp()}`,`Total Item    : ${state.data.size} item`,`Total Diambil : ${total}`,''
   ];
   lines.push('```');
-  lines.push(isST ? 'BARCODE                QTY' : 'BARCODE                QTY DIAMBIL');
+  lines.push(isST?'BARCODE                QTY':'BARCODE                QTY DIAMBIL');
   lines.push('─'.repeat(32));
-  data.forEach((qty, code) => {
-    const pad = code.length < 22 ? code + ' '.repeat(22 - code.length) : code.slice(0,22);
-    lines.push(pad + qty);
+  state.data.forEach((qty,code)=>{
+    const pad=code.length<22?code+' '.repeat(22-code.length):code.slice(0,22);
+    lines.push(pad+qty);
   });
   lines.push('─'.repeat(32));
-  lines.push(isST ? `TOTAL QTY    : ${total}` : `TOTAL DIAMBIL: ${total}`);
+  lines.push(isST?`TOTAL QTY    : ${total}`:`TOTAL DIAMBIL: ${total}`);
   lines.push('```');
   return lines.join('\n');
 }
 
-// ── EXPORT ─────────────────────────────────────────────────────
-document.getElementById('btn-export').addEventListener('click', () => {
-  if (!state.data[state.mode].size) { toast('Belum ada data'); return; }
-  const txt  = buildTXT();
-  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-  const url  = URL.createObjectURL(blob);
-  const a    = Object.assign(document.createElement('a'), { href: url, download: fname() });
+// ── EXPORT TXT ─────────────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click',()=>{
+  if(!state.data.size){ toast('Belum ada data'); return; }
+  const blob=new Blob([buildTXT()],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:fname()});
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  toast('File ' + fname() + ' diunduh');
+  toast('File '+fname()+' diunduh');
 });
 
-// ── SHARE ──────────────────────────────────────────────────────
-document.getElementById('btn-share').addEventListener('click', () => {
-  if (!state.data[state.mode].size) { toast('Belum ada data'); return; }
-  const text  = buildWA();
-  const title = state.mode === 'stocktake' ? 'Laporan Stocktake' : 'Laporan Pengambilan';
-  if (navigator.share) {
-    navigator.share({ title, text })
-      .then(() => toast('Berhasil dibagikan'))
-      .catch(e => { if (e.name !== 'AbortError') openWA(text); });
+// ── KIRIM KE SHEETDB ───────────────────────────────────────────
+document.getElementById('btn-sheet').addEventListener('click', async ()=>{
+  if(!state.data.size){ toast('Belum ada data'); return; }
+  const statusEl=document.getElementById('sheet-status');
+  statusEl.className='sheet-status show';
+  statusEl.textContent='Mengirim ke Google Sheet…';
+  const rows=[];
+  state.data.forEach((qty,code)=>{
+    rows.push({ QHX:state.qhx, Tanggal:stamp(), Mode:state.mode==='stocktake'?'Stocktake':'Pengambilan', Barcode:code, Qty:qty });
+  });
+  try {
+    const res=await fetch(SHEETDB_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({data:rows})
+    });
+    const result=await res.json();
+    if(result.created){
+      statusEl.className='sheet-status show ok';
+      statusEl.textContent='✓ '+result.created+' baris berhasil dikirim ke Sheet!';
+      toast('✓ Data '+state.qhx+' berhasil masuk ke Google Sheet!');
+    } else {
+      statusEl.className='sheet-status show err';
+      statusEl.textContent='Gagal: '+JSON.stringify(result);
+    }
+  } catch(err) {
+    statusEl.className='sheet-status show err';
+    statusEl.textContent='Error: '+err.message;
+    toast('Gagal kirim ke Sheet',4000);
+  }
+});
+
+// ── SHARE WA ───────────────────────────────────────────────────
+document.getElementById('btn-share').addEventListener('click',()=>{
+  if(!state.data.size){ toast('Belum ada data'); return; }
+  const text=buildWA();
+  const title=state.mode==='stocktake'?'Laporan Stocktake':'Laporan Pengambilan';
+  if(navigator.share){
+    navigator.share({title,text}).then(()=>toast('Berhasil dibagikan')).catch(e=>{ if(e.name!=='AbortError') openWA(text); });
   } else { openWA(text); }
 });
-function openWA(text) {
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-}
+function openWA(text){ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank'); }
 
 // ── RESET ──────────────────────────────────────────────────────
-document.getElementById('btn-reset').addEventListener('click', () => {
-  if (!state.data[state.mode].size) { toast('Tidak ada data'); return; }
-  const label = state.mode === 'stocktake' ? 'data Stocktake' : 'data Pengambilan';
-  if (!confirm('Hapus semua ' + label + '?')) return;
-  state.data[state.mode].clear();
-  render();
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  if(!state.data.size){ toast('Tidak ada data'); return; }
+  if(!confirm('Hapus semua data '+(state.mode==='stocktake'?'Stocktake':'Pengambilan')+'?')) return;
+  state.data.clear(); render();
   document.getElementById('flash').classList.remove('show');
+  document.getElementById('sheet-status').className='sheet-status';
   toast('Semua data dihapus');
 });
 </script>
